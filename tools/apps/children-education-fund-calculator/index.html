@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Children Education Fund Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500&family=Oswald:wght@500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* Fortune Box dark tool theme: black, gold, white. Layout: header strip, inputs card, verdict, stat grid, chart, SWP explainer, table, CTA. */
+:root{
+  --bg:#0b0a07; --panel:#14120c; --line:#2a2515; --text:#f4f1e8; --muted:#a39d88;
+  --gold:#c9a84c; --gold-deep:#9c7a1c; --good:#2e9e5b; --bad:#d9534f;
+  --display:"Playfair Display",Georgia,serif; --body:"DM Sans",system-ui,sans-serif;
+  --label:"Oswald","Arial Narrow",sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:var(--body);line-height:1.55;font-size:16px}
+.wrap{max-width:980px;margin:0 auto;padding:0 18px 56px}
+.strip{border-bottom:1px solid var(--gold);background:#000}
+.strip .wrap{display:flex;justify-content:space-between;align-items:center;gap:10px 16px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.btn-sm{padding:8px 16px;font-size:14px;border-radius:6px}
+.brand{font-family:var(--label);letter-spacing:.22em;color:var(--gold);font-size:15px}
+.tag{font-size:12px;color:var(--muted);letter-spacing:.04em}
+h1{font-family:var(--display);font-size:clamp(28px,5vw,42px);line-height:1.12;margin:36px 0 10px;text-wrap:balance}
+.sub{color:var(--muted);max-width:68ch;margin:0 0 28px}
+.label{font-family:var(--label);text-transform:uppercase;letter-spacing:.18em;color:var(--gold);font-size:13px;padding-bottom:8px;border-bottom:1px solid var(--gold);margin:40px 0 18px;display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px}
+.field label{display:block;font-size:13px;margin-bottom:4px}
+.field small{display:block;color:var(--muted);font-size:11.5px;line-height:1.35;margin-top:3px}
+.inp{display:flex;align-items:center;background:#000;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.inp:focus-within{border-color:var(--gold);box-shadow:0 0 0 2px rgba(201,168,76,.25)}
+.inp span{padding:0 8px;color:var(--gold);font-family:var(--mono);font-size:12px}
+.inp input{flex:1;min-width:0;background:transparent;border:0;color:var(--text);font:500 14px var(--mono);padding:6px 8px 6px 0;outline:none}
+.inp span.r{padding:0 8px 0 0;white-space:nowrap}
+.inp input.pl{padding-left:0}
+details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;color:var(--gold);font-size:14px}
+summary:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+details .grid{margin-top:10px}
+.verdict{margin-top:22px;border:1px solid var(--gold);background:rgba(201,168,76,.08);border-radius:10px;padding:20px 22px}
+.verdict .v-title{font-family:var(--label);letter-spacing:.16em;text-transform:uppercase;font-size:13px;color:var(--gold)}
+.verdict p{margin:8px 0 0;font-size:18px}
+.verdict.good{border-color:var(--good)}.verdict.good .v-title{color:var(--good)}
+.verdict.bad{border-color:var(--bad);background:rgba(217,83,79,.08)}.verdict.bad .v-title{color:var(--bad)}
+.notice{margin-top:14px;color:#e6c97a;font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.stat .k{font-size:13px;color:var(--muted)}
+.stat .v{font-family:var(--label);font-size:26px;color:var(--gold);letter-spacing:.02em;margin-top:2px;font-variant-numeric:tabular-nums}
+.stat .n{font-size:12.5px;color:var(--muted);margin-top:2px}
+.stat.good .v{color:var(--good)}.stat.bad .v{color:var(--bad)}
+.stage{margin:26px 0 8px;font-family:var(--label);letter-spacing:.14em;text-transform:uppercase;font-size:12.5px;color:var(--muted)}
+.chartbox{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 10px 8px}
+svg{width:100%;height:auto;display:block}
+svg text{fill:var(--muted);font:11px var(--mono)}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--muted);padding:6px 10px 4px}
+.legend i{display:inline-block;width:14px;height:3px;margin-right:7px;vertical-align:middle}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:6px 0 20px}
+.step{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--panel)}
+.step b{display:block;font-family:var(--label);color:var(--gold);letter-spacing:.1em;font-weight:500;margin-bottom:4px}
+.step span{font-size:13.5px;color:var(--muted)}
+.prose{max-width:70ch}
+.prose p{margin:0 0 12px}
+.prose ul{padding-left:20px;margin:0 0 12px}
+.prose li{margin-bottom:6px}
+.formula{font-family:var(--mono);font-size:13.5px;background:#000;border:1px solid var(--line);border-left:3px solid var(--gold);padding:12px 14px;border-radius:6px;margin:14px 0;overflow-x:auto;white-space:pre}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;min-width:720px}
+th{background:#000;color:var(--gold);font-family:var(--label);font-weight:500;letter-spacing:.08em;text-transform:uppercase;font-size:12px;text-align:right;padding:11px 12px;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td{text-align:right;padding:10px 12px;border-top:1px solid var(--line)}
+tbody tr:nth-child(even){background:rgba(255,255,255,.025)}
+.pill{display:inline-block;font-size:11px;font-family:var(--label);letter-spacing:.1em;padding:2px 8px;border-radius:99px;border:1px solid}
+.pill.sip{color:var(--gold);border-color:var(--gold)}
+.pill.swp{color:#e8e3d3;border-color:#6b6650}
+td.neg{color:var(--bad)}
+.cta{border:1px solid var(--gold);border-radius:12px;padding:30px 22px;text-align:center;margin-top:44px;background:var(--panel)}
+.cta h2{font-family:var(--display);font-size:26px;margin:0 0 8px;text-wrap:balance}
+.cta p{color:var(--muted);margin:0 auto 20px;max-width:52ch}
+.btn{display:inline-block;background:var(--gold);color:#16130c;font-weight:700;text-decoration:none;padding:13px 26px;border-radius:8px}
+.btn:hover{background:#d8ba5e}
+.btn:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+.disc{font-size:12.5px;color:var(--muted);margin-top:34px;max-width:80ch}
+.foot{margin-top:18px;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px}
+@media (max-width:760px){
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:460px){
+  .stats,.steps{grid-template-columns:1fr}
+  .grid{grid-template-columns:1fr}
+}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/assets/img/favicon-192.png">
+<link rel="canonical" href="https://fortunebox.in/tools/apps/children-education-fund-calculator/">
+</head>
+<body>
+<div class="strip"><div class="wrap">
+  <div class="brand">FORTUNE BOX</div>
+  <div class="tag">where money meets intelligence &nbsp;|&nbsp; ARN-296038</div>
+  <a class="btn btn-sm" href="https://docs.google.com/forms/d/e/1FAIpQLSel5c2GRz7u4rMe6dldssT2RNJ287tYiHAYRU1qEN4zlRTIVg/viewform?usp=header" target="_blank" rel="noopener">To book a free call with Fortune Box</a>
+</div></div>
+
+<main class="wrap">
+  <h1>Children Education Fund Calculator</h1>
+  <p class="sub">Build a corpus with a step-up SIP for a few years, then pay school and engineering fees from it through an SWP. See what the fund can build, what the fees add up to, and what is left on the day the degree ends.</p>
+
+  <span class="label">Your inputs</span>
+  <div class="card">
+    <div class="grid">
+      <div class="field">
+        <label for="sip">Monthly SIP amount</label>
+        <div class="inp"><span>₹</span><input id="sip" type="number" inputmode="numeric" min="0" step="500" value="30000"></div>
+        <small>Amount you invest every month in year 1.</small>
+      </div>
+      <div class="field">
+        <label for="cagr">Expected CAGR</label>
+        <div class="inp"><input id="cagr" class="pl" type="number" inputmode="decimal" min="0" max="30" step="0.5" value="14" style="padding-left:12px"><span class="r">% p.a.</span></div>
+        <small>An assumption for planning, not a promise.</small>
+      </div>
+      <div class="field">
+        <label for="stepup">Annual SIP step-up</label>
+        <div class="inp"><input id="stepup" type="number" inputmode="decimal" min="0" max="50" step="1" value="10" style="padding-left:12px"><span class="r">% every year</span></div>
+        <small>Raise the SIP by this much each year. Use 0 for a flat SIP.</small>
+      </div>
+      <div class="field">
+        <label for="sipyears">SIP runs for</label>
+        <div class="inp"><input id="sipyears" type="number" inputmode="numeric" min="1" max="25" step="1" value="5" style="padding-left:12px"><span class="r">years</span></div>
+        <small>After this, the SIP stops and fees start coming out.</small>
+      </div>
+      <div class="field">
+        <label for="fees" id="feeslabel">Starting school fees (from year 6)</label>
+        <div class="inp"><span>₹</span><input id="fees" type="number" inputmode="numeric" min="0" step="5000" value="240000"></div>
+        <small>Yearly fees in the first year the SWP pays them.</small>
+      </div>
+      <div class="field">
+        <label for="feegrowth">Fee growth every year</label>
+        <div class="inp"><input id="feegrowth" type="number" inputmode="decimal" min="0" max="30" step="0.5" value="10" style="padding-left:12px"><span class="r">% p.a.</span></div>
+        <small>How fast you expect fees to rise year on year.</small>
+      </div>
+      <div class="field">
+        <label for="age">Child's current age</label>
+        <div class="inp"><input id="age" type="number" inputmode="numeric" min="0" max="20" step="1" value="8" style="padding-left:12px"><span class="r">years</span></div>
+        <small>Fees are paid every year until the degree is done.</small>
+      </div>
+    </div>
+    <details>
+      <summary>Optional settings</summary>
+      <div class="grid">
+        <div class="field">
+          <label for="endage">Engineering completes at age</label>
+          <div class="inp"><input id="endage" type="number" inputmode="numeric" min="10" max="30" step="1" value="22" style="padding-left:12px"><span class="r">years</span></div>
+          <small>Fees are paid up to this age.</small>
+        </div>
+        <div class="field">
+          <label for="swpcagr">Return during the SWP phase</label>
+          <div class="inp"><input id="swpcagr" type="number" inputmode="decimal" min="0" max="30" step="0.5" placeholder="same as CAGR" style="padding-left:12px"><span class="r">% p.a.</span></div>
+          <small>Leave blank to use the same CAGR. Many families move to a steadier fund once withdrawals begin.</small>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <div id="verdict" class="verdict" aria-live="polite"></div>
+  <div id="notice" class="notice" aria-live="polite"></div>
+
+  <div class="stage">Phase 1: the SIP builds the corpus</div>
+  <div class="stats" id="stats1"></div>
+  <div class="stage">Phase 2: the SWP pays the fees</div>
+  <div class="stats" id="stats2"></div>
+
+  <span class="label">How the money moves</span>
+  <div class="chartbox">
+    <div id="chart"></div>
+    <div class="legend">
+      <span><i style="background:var(--gold)"></i>Corpus at year-end</span>
+      <span><i style="background:#8a8573"></i>Total invested</span>
+    </div>
+  </div>
+
+  <span class="label">What is an SWP?</span>
+  <div class="steps">
+    <div class="step"><b>1. SIP</b><span>You invest every month and raise it each year. The corpus grows.</span></div>
+    <div class="step"><b>2. Park</b><span>The SIP stops. The corpus stays invested and keeps earning.</span></div>
+    <div class="step"><b>3. SWP</b><span>A fixed amount moves from the fund to your bank account every month.</span></div>
+    <div class="step"><b>4. Repeat</b><span>The balance stays invested, so it earns while it pays out.</span></div>
+  </div>
+  <div class="prose">
+    <p>A Systematic Withdrawal Plan (SWP) is the reverse of a SIP. You pick an amount and a date, and the fund sells just enough units each month to pay you that amount. The rest of the corpus stays invested.</p>
+    <ul>
+      <li><b>Why it suits school and college fees.</b> Fees are regular and they rise every year. An SWP lets you raise the monthly withdrawal each year to match, instead of cashing out the whole corpus on day one.</li>
+      <li><b>What you gain.</b> The money you have not withdrawn yet keeps compounding, so the same corpus pays out for longer than a lump sum sitting idle.</li>
+      <li><b>What to watch.</b> If markets fall early in the withdrawal years, the corpus runs down faster. A common approach is to move the corpus to a lower-risk fund as the withdrawal phase approaches.</li>
+      <li><b>Tax.</b> Each withdrawal is a redemption, so only the gain portion is taxed under the capital gains rules in force at that time.</li>
+    </ul>
+    <div class="formula">Each month of the SWP phase
+corpus = (corpus − monthly fees) × (1 + monthly return)
+monthly fees = yearly fees ÷ 12
+yearly fees (SWP year k) = starting fees × (1 + fee growth)^(k − 1)</div>
+    <p>The calculator assumes SIPs and withdrawals both happen at the start of each month, and that returns compound monthly at the rate equal to your annual CAGR.</p>
+  </div>
+
+  <span class="label">Year by year</span>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Year</th><th>Child's age</th><th>Phase</th><th>Monthly SIP</th><th>Monthly SWP</th><th>Fees paid this year</th><th>Corpus at year-end</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <div class="cta">
+    <h2>Want a plan built around your actual goals?</h2>
+    <p>Book a slot and we will map your SIP, fund choice and SWP to your child's real fee schedule.</p>
+    <a class="btn" href="https://fortunebox.zohobookings.in/279002000000035054" target="_blank" rel="noopener">Book a Consultation</a>
+  </div>
+
+  <p class="disc">Fortune Box is an AMFI-registered Mutual Fund Distributor (ARN-296038). This calculator is for education and illustration only and is not investment advice. Mutual fund investments are subject to market risks; read all scheme related documents carefully. The expected CAGR and fee growth are assumptions for planning, not promises, and actual returns and fees will differ. Step-up SIPs assume the higher amount is invested reliably every year.</p>
+  <div class="foot">© Fortune Box | @fortunebox.in</div>
+</main>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  function num(id, def){ var v = parseFloat($(id).value); return isFinite(v) ? v : def; }
+  function inr(n){ return '₹' + Math.round(n).toLocaleString('en-IN'); }
+  function short(n){
+    var a = Math.abs(n), s = n < 0 ? '-' : '';
+    if (a >= 1e7) return s + '₹' + (a/1e7).toFixed(2) + ' Cr';
+    if (a >= 1e5) return s + '₹' + (a/1e5).toFixed(2) + ' L';
+    return s + inr(a);
+  }
+  function axisLabel(n){
+    if (n >= 1e7) return '₹' + (n/1e7).toFixed(1).replace(/\.0$/,'') + ' Cr';
+    if (n >= 1e5) return '₹' + (n/1e5).toFixed(0) + ' L';
+    if (n === 0) return '₹0';
+    return '₹' + Math.round(n/1e3) + 'k';
+  }
+  function niceMax(v){
+    if (v <= 0) return 1;
+    var p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p;
+    var n = f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10;
+    return n * p;
+  }
+
+  function compute(){
+    var S = Math.max(0, num('sip', 0));
+    var c = Math.max(0, num('cagr', 0)) / 100;
+    var step = Math.max(0, num('stepup', 0)) / 100;
+    var N = Math.max(1, Math.round(num('sipyears', 1)));
+    var F = Math.max(0, num('fees', 0));
+    var g = Math.max(0, num('feegrowth', 0)) / 100;
+    var age = Math.max(0, Math.round(num('age', 0)));
+    var endAge = Math.round(num('endage', 22));
+    var swpRaw = $('swpcagr').value.trim();
+    var cw = swpRaw === '' || !isFinite(parseFloat(swpRaw)) ? c : Math.max(0, parseFloat(swpRaw)) / 100;
+    var W = Math.max(0, endAge - age - N);
+    var rm = Math.pow(1 + c, 1/12) - 1;
+    var rw = Math.pow(1 + cw, 1/12) - 1;
+
+    var corpus = 0, invested = 0, withdrawn = 0, shortfall = 0, feesDue = 0, depletedYear = null;
+    var rows = [], corpusSeries = [0], investSeries = [0];
+    var corpusAtSipEnd = 0, lastSipMonthly = S;
+
+    for (var y = 1; y <= N; y++){
+      var m = S * Math.pow(1 + step, y - 1), yrInvest = 0;
+      lastSipMonthly = m;
+      for (var i = 0; i < 12; i++){ corpus = (corpus + m) * (1 + rm); yrInvest += m; }
+      invested += yrInvest;
+      rows.push({year:y, age:age + y - 1, phase:'SIP', sip:m, swp:0, fee:0, corpus:corpus});
+      corpusSeries.push(corpus); investSeries.push(invested);
+    }
+    corpusAtSipEnd = corpus;
+
+    var feeAtStart = F;
+    for (var k = 1; k <= W; k++){
+      var yy = N + k;
+      var annual = F * Math.pow(1 + g, k - 1), monthly = annual / 12, paid = 0;
+      for (var j = 0; j < 12; j++){
+        if (corpus >= monthly){ corpus -= monthly; paid += monthly; }
+        else { paid += corpus; shortfall += monthly - corpus; corpus = 0; if (depletedYear === null) depletedYear = yy; }
+        corpus *= (1 + rw);
+      }
+      feesDue += annual; withdrawn += paid;
+      rows.push({year:yy, age:age + yy - 1, phase:'SWP', sip:0, swp:monthly, fee:annual, corpus:corpus, short:annual - paid});
+      corpusSeries.push(corpus); investSeries.push(invested);
+    }
+    return {S:S,c:c,step:step,N:N,F:F,g:g,age:age,endAge:endAge,W:W,cw:cw,
+      corpusAtSipEnd:corpusAtSipEnd,invested:invested,feeAtStart:feeAtStart,
+      feesDue:feesDue,withdrawn:withdrawn,left:corpus,shortfall:shortfall,depletedYear:depletedYear,
+      rows:rows,corpusSeries:corpusSeries,investSeries:investSeries,lastSipMonthly:lastSipMonthly};
+  }
+
+  function stat(k, v, n, cls){
+    return '<div class="stat ' + (cls||'') + '"><div class="k">' + k + '</div><div class="v">' + v + '</div><div class="n">' + n + '</div></div>';
+  }
+
+  function chart(r){
+    var T = r.N + r.W, Wd = 720, Ht = 290, L = 58, R = 16, Tp = 22, B = 34;
+    var iw = Wd - L - R, ih = Ht - Tp - B;
+    var maxV = niceMax(Math.max.apply(null, r.corpusSeries.concat(r.investSeries)));
+    function X(i){ return L + (T === 0 ? 0 : i / T) * iw; }
+    function Y(v){ return Tp + ih - (v / maxV) * ih; }
+    var s = '<svg viewBox="0 0 ' + Wd + ' ' + Ht + '" role="img" aria-label="Corpus and total invested by year">';
+    for (var t = 0; t <= 4; t++){
+      var v = maxV * t / 4, y = Y(v);
+      s += '<line x1="' + L + '" x2="' + (Wd - R) + '" y1="' + y + '" y2="' + y + '" stroke="#2a2515" stroke-width="1"/>';
+      s += '<text x="' + (L - 8) + '" y="' + (y + 4) + '" text-anchor="end">' + axisLabel(v) + '</text>';
+    }
+    var stepX = T > 14 ? 2 : 1;
+    for (var i = 0; i <= T; i += stepX){
+      s += '<text x="' + X(i) + '" y="' + (Ht - 12) + '" text-anchor="middle">' + i + '</text>';
+    }
+    s += '<text x="' + (L + iw/2) + '" y="' + (Ht - 0) + '" text-anchor="middle" style="font-size:10px">Year</text>';
+    // phase divider
+    var dx = X(r.N);
+    s += '<line x1="' + dx + '" x2="' + dx + '" y1="' + Tp + '" y2="' + (Tp + ih) + '" stroke="#c9a84c" stroke-dasharray="4 4" stroke-width="1" opacity=".7"/>';
+    s += '<text x="' + (dx - 6) + '" y="' + (Tp - 7) + '" text-anchor="end" style="fill:#c9a84c">SIP</text>';
+    if (r.W > 0) s += '<text x="' + (dx + 6) + '" y="' + (Tp - 7) + '" text-anchor="start" style="fill:#c9a84c">SWP</text>';
+    // invested line
+    var inv = '';
+    for (i = 0; i <= T; i++) inv += (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(r.investSeries[i]).toFixed(1);
+    s += '<path d="' + inv + '" fill="none" stroke="#8a8573" stroke-width="2" stroke-dasharray="5 4"/>';
+    // corpus area + line
+    var line = '';
+    for (i = 0; i <= T; i++) line += (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(r.corpusSeries[i]).toFixed(1);
+    s += '<path d="' + line + 'L' + X(T).toFixed(1) + ' ' + (Tp + ih) + 'L' + X(0).toFixed(1) + ' ' + (Tp + ih) + 'Z" fill="rgba(201,168,76,.14)"/>';
+    s += '<path d="' + line + '" fill="none" stroke="#c9a84c" stroke-width="2.5" stroke-linejoin="round"/>';
+    // peak marker
+    var pk = r.N;
+    s += '<circle cx="' + X(pk) + '" cy="' + Y(r.corpusSeries[pk]) + '" r="4.5" fill="#c9a84c"/>';
+    var lab = short(r.corpusSeries[pk]), lx = X(pk), anchor = 'middle';
+    if (lx < L + 50) anchor = 'start'; else if (lx > Wd - 60) anchor = 'end';
+    s += '<text x="' + lx + '" y="' + (Y(r.corpusSeries[pk]) - 10) + '" text-anchor="' + anchor + '" style="fill:#f4f1e8;font-weight:500">' + lab + '</text>';
+    // end marker
+    if (r.W > 0){
+      var ev = r.corpusSeries[T];
+      s += '<circle cx="' + X(T) + '" cy="' + Y(ev) + '" r="4.5" fill="' + (r.shortfall > 0 ? '#d9534f' : '#2e9e5b') + '"/>';
+      var ey = Y(ev) - 10; if (ey < Tp + 8) ey = Y(ev) + 18;
+      s += '<text x="' + X(T) + '" y="' + ey + '" text-anchor="end" style="fill:#f4f1e8;font-weight:500">' + short(ev) + '</text>';
+    }
+    return s + '</svg>';
+  }
+
+  function render(){
+    var r = compute();
+    var v = $('verdict'), nt = $('notice');
+    nt.textContent = '';
+    if (r.W <= 0){
+      v.className = 'verdict';
+      v.innerHTML = '<div class="v-title">Corpus built</div><p>Your SIP builds <b>' + short(r.corpusAtSipEnd) + '</b> in ' + r.N + ' years. No withdrawal years are left before age ' + r.endAge + '.</p>';
+      nt.textContent = 'The SIP years and your child\'s age use up all the time before engineering completes. Reduce the SIP years or the child\'s age to see the SWP phase.';
+    } else if (r.shortfall > 0){
+      v.className = 'verdict bad';
+      v.innerHTML = '<div class="v-title">Corpus falls short</div><p>The corpus runs out in <b>year ' + r.depletedYear + '</b> (child\'s age ' + (r.age + r.depletedYear - 1) + '). About <b>' + short(r.shortfall) + '</b> of fees would still need to come from elsewhere.</p>';
+    } else {
+      v.className = 'verdict good';
+      v.innerHTML = '<div class="v-title">Fully funded</div><p>A ' + inr(r.S) + ' monthly SIP for ' + r.N + ' years builds <b>' + short(r.corpusAtSipEnd) + '</b>. It pays <b>' + short(r.withdrawn) + '</b> of fees through age ' + r.endAge + ' and leaves <b>' + short(r.left) + '</b>.</p>';
+    }
+
+    $('feeslabel').textContent = 'Starting school fees (from year ' + (r.N + 1) + ')';
+    $('stats1').innerHTML =
+      stat('Corpus built', short(r.corpusAtSipEnd), 'at the end of year ' + r.N) +
+      stat('Total you invest', short(r.invested), 'last monthly SIP: ' + inr(r.lastSipMonthly)) +
+      stat('Growth on investment', short(r.corpusAtSipEnd - r.invested), 'corpus minus what you put in');
+
+    $('stats2').innerHTML =
+      stat('Fees when withdrawals start', short(r.feeAtStart), inr(r.feeAtStart / 12) + ' a month in year ' + (r.N + 1)) +
+      stat('Fee growth', (r.g * 100).toFixed(1).replace(/\.0$/,'') + '% a year', 'applied every year after year ' + (r.N + 1)) +
+      stat('Total fees, year ' + (r.N + 1) + ' to ' + (r.N + r.W), r.W > 0 ? short(r.feesDue) : '-', r.W > 0 ? 'paid out of the corpus over ' + r.W + ' years' : 'no withdrawal years') +
+      stat('Left at the end', r.W > 0 ? short(r.left) : '-', r.W > 0 ? 'at age ' + r.endAge + ', engineering done' : '', r.W > 0 ? (r.shortfall > 0 ? 'bad' : 'good') : '') +
+      stat('Withdrawn from corpus', r.W > 0 ? short(r.withdrawn) : '-', r.shortfall > 0 ? 'short by ' + short(r.shortfall) : 'every fee paid in full') +
+      stat('Return in SWP phase', (r.cw * 100).toFixed(1).replace(/\.0$/,'') + '% a year', r.cw === r.c ? 'same as the SIP phase' : 'set in optional settings');
+
+    $('chart').innerHTML = chart(r);
+
+    var h = '';
+    r.rows.forEach(function(x){
+      h += '<tr><td>' + x.year + '</td><td>' + x.age + '</td>' +
+        '<td style="text-align:right"><span class="pill ' + x.phase.toLowerCase() + '">' + x.phase + '</span></td>' +
+        '<td>' + (x.sip ? inr(x.sip) : '-') + '</td>' +
+        '<td>' + (x.swp ? inr(x.swp) : '-') + '</td>' +
+        '<td' + (x.short > 0.5 ? ' class="neg"' : '') + '>' + (x.fee ? inr(x.fee) : '-') + '</td>' +
+        '<td>' + inr(x.corpus) + '</td></tr>';
+    });
+    $('rows').innerHTML = h;
+  }
+
+  ['sip','cagr','stepup','sipyears','fees','feegrowth','age','endage','swpcagr'].forEach(function(id){
+    $(id).addEventListener('input', render);
+  });
+  render();
+})();
+</script>
+<script src="/assets/js/consultation-popup.js" defer></script>
+</body>
+</html>

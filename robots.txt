@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://fortunebox.in/sitemap.xml

@@ -1,0 +1,954 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/assets/img/favicon-192.png">
+<link rel="canonical" href="https://fortunebox.in/tools/apps/kids-higher-education/">
+<link rel="stylesheet" href="/assets/css/tool-navigation.css">
+</head><body>
+<title>Children Higher Education Fund</title>
+<style>
+  :root{
+    --bg:#0B0A08;
+    --surface:#15130D;
+    --surface-2:#1D1A12;
+    --surface-3:#242015;
+    --border:#2C2717;
+    --border-soft:#211D13;
+    --gold:#C9A84C;
+    --gold-bright:#E2C46B;
+    --gold-deep:#9C7A1C;
+    --text:#F5F1E6;
+    --text-secondary:#B9AF9B;
+    --text-muted:#7D7666;
+    --success:#2E9E5B;
+    --warn:#D9863B;
+    --chart-corpus:#A88633;
+    --chart-invested:#1FA391;
+    color-scheme: dark;
+  }
+
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    padding-inline:20px;
+    padding-block:28px 48px;
+    min-height:100%;
+  }
+
+  .wrap{ max-width:880px; margin:0 auto; display:flex; flex-direction:column; gap:22px; }
+
+  /* ---------- Header ---------- */
+  .brand{
+    display:flex; align-items:baseline; justify-content:space-between; gap:12px;
+    flex-wrap:wrap;
+    border-bottom:1px solid var(--border);
+    padding-bottom:14px;
+  }
+  .brand-mark{
+    font-family:'Oswald', sans-serif;
+    font-size:12.5px;
+    letter-spacing:0.22em;
+    text-transform:uppercase;
+    color:var(--gold);
+    font-weight:500;
+  }
+  .brand-mark span{ color:var(--text-muted); font-weight:400; }
+  .arn{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--text-muted);
+    letter-spacing:0.02em;
+  }
+
+  h1{
+    font-family:'Playfair Display', serif;
+    font-weight:700;
+    font-size:clamp(28px,5vw,40px);
+    line-height:1.12;
+    margin:2px 0 4px;
+    text-wrap:balance;
+    color:var(--text);
+  }
+  .subtitle{
+    font-family:'DM Sans', sans-serif;
+    font-style:italic;
+    font-size:15px;
+    color:var(--text-secondary);
+    margin:0;
+    max-width:56ch;
+  }
+
+  /* ---------- Section label ---------- */
+  .label{
+    font-family:'Oswald', sans-serif;
+    font-size:11.5px;
+    letter-spacing:0.16em;
+    text-transform:uppercase;
+    color:var(--gold);
+    font-weight:500;
+    display:flex; align-items:center; gap:10px;
+  }
+  .label::after{
+    content:'';
+    flex:1;
+    height:1px;
+    background:linear-gradient(to right, var(--border), transparent);
+  }
+
+  /* ---------- Input panel ---------- */
+  .panel{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:20px;
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+  }
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(190px,1fr));
+    gap:14px;
+  }
+  .field{ display:flex; flex-direction:column; gap:6px; min-width:0; }
+  .field label{
+    font-family:'Oswald', sans-serif;
+    font-size:11px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--text-secondary);
+  }
+  .field .hint{
+    font-size:11px;
+    color:var(--text-muted);
+    font-family:'DM Sans', sans-serif;
+  }
+  .input-row{
+    display:flex;
+    align-items:center;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    border-radius:7px;
+    padding:0 12px;
+    transition:border-color .15s ease;
+  }
+  .input-row:focus-within{ border-color:var(--gold-deep); }
+  .input-row .prefix{
+    font-family:'JetBrains Mono', monospace;
+    color:var(--text-muted);
+    font-size:14px;
+    padding-right:6px;
+  }
+  .input-row input{
+    flex:1; min-width:0;
+    background:transparent;
+    border:none;
+    outline:none;
+    color:var(--text);
+    font-family:'JetBrains Mono', monospace;
+    font-size:15px;
+    padding:11px 0;
+    font-variant-numeric:tabular-nums;
+  }
+  .input-row .suffix{
+    font-family:'DM Sans', sans-serif;
+    color:var(--text-muted);
+    font-size:12.5px;
+    padding-left:6px;
+    white-space:nowrap;
+  }
+  input[type=number]::-webkit-outer-spin-button,
+  input[type=number]::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+  input[type=number]{ -moz-appearance:textfield; }
+
+  /* ---------- Slider ---------- */
+  .slider-row{ display:flex; align-items:center; gap:10px; padding:2px 1px 0; }
+  input[type=range]{
+    -webkit-appearance:none;
+    appearance:none;
+    flex:1;
+    height:4px;
+    border-radius:2px;
+    background:linear-gradient(to right, var(--gold) 0%, var(--gold) var(--fill, 50%), var(--border) var(--fill, 50%), var(--border) 100%);
+    outline:none;
+    cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    appearance:none;
+    width:16px; height:16px;
+    border-radius:50%;
+    background:var(--gold-bright);
+    border:2px solid var(--bg);
+    box-shadow:0 0 0 1px var(--gold-deep);
+    cursor:pointer;
+    margin-top:0;
+  }
+  input[type=range]::-moz-range-track{
+    height:4px; border-radius:2px; background:var(--border);
+  }
+  input[type=range]::-moz-range-progress{
+    height:4px; border-radius:2px; background:var(--gold);
+  }
+  input[type=range]::-moz-range-thumb{
+    width:14px; height:14px; border-radius:50%;
+    background:var(--gold-bright);
+    border:2px solid var(--bg);
+    box-shadow:0 0 0 1px var(--gold-deep);
+    cursor:pointer;
+  }
+  input[type=range]:focus-visible::-webkit-slider-thumb{ box-shadow:0 0 0 3px rgba(201,168,76,0.35); }
+  .slider-endcap{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    color:var(--text-muted);
+    white-space:nowrap;
+  }
+
+  /* ---------- Hero result ---------- */
+  .hero{
+    background:linear-gradient(160deg, var(--surface-3), var(--surface));
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:26px 22px;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+  .hero-top{
+    display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap;
+  }
+  .hero-number{
+    font-family:'Playfair Display', serif;
+    font-weight:700;
+    font-size:clamp(34px,7vw,54px);
+    color:var(--gold-bright);
+    line-height:1;
+    font-variant-numeric:tabular-nums;
+  }
+  .hero-number .unit{
+    font-family:'Oswald', sans-serif;
+    font-size:15px;
+    color:var(--text-secondary);
+    letter-spacing:0.05em;
+    margin-left:8px;
+    font-weight:400;
+  }
+  .hero-caption{
+    font-size:13px;
+    color:var(--text-secondary);
+    max-width:44ch;
+  }
+  .hero-caption b{ color:var(--gold); font-weight:600; }
+
+  .stat-row{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(150px,1fr));
+    gap:12px;
+    padding-top:6px;
+    border-top:1px solid var(--border-soft);
+  }
+  .stat{ display:flex; flex-direction:column; gap:3px; }
+  .stat .k{
+    font-family:'Oswald', sans-serif;
+    font-size:10.5px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:var(--text-muted);
+  }
+  .stat .v{
+    font-family:'JetBrains Mono', monospace;
+    font-size:16px;
+    color:var(--text);
+    font-variant-numeric:tabular-nums;
+  }
+
+  /* ---------- Affordability chip ---------- */
+  .afford{
+    display:flex; align-items:center; gap:10px;
+    padding:10px 14px;
+    border-radius:7px;
+    border:1px solid var(--border);
+    background:var(--surface-2);
+    font-size:12.5px;
+    color:var(--text-secondary);
+  }
+  .afford .dot{ width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+  .afford.ok .dot{ background:var(--success); }
+  .afford.warn .dot{ background:var(--warn); }
+  .afford b{ color:var(--text); }
+
+  /* ---------- Chart ---------- */
+  .chart-card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:20px;
+  }
+  .chart-head{
+    display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap;
+    margin-bottom:6px;
+  }
+  .chart-title{
+    font-family:'Oswald', sans-serif;
+    font-size:13px;
+    letter-spacing:0.05em;
+    color:var(--text);
+  }
+  .legend{ display:flex; gap:16px; flex-wrap:wrap; }
+  .legend-item{ display:flex; align-items:center; gap:6px; font-size:12px; color:var(--text-secondary); }
+  .legend-swatch{ width:11px; height:11px; border-radius:3px; }
+
+  .chart-wrap{ position:relative; width:100%; }
+  svg#chart{ width:100%; height:auto; display:block; overflow:visible; }
+  .gridline{ stroke:var(--border-soft); stroke-width:1; }
+  .axis-label{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10.5px;
+    fill:var(--text-muted);
+  }
+  .end-label{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11.5px;
+    font-weight:600;
+  }
+  .end-label.corpus{ fill:var(--gold-bright); }
+  .end-label.invested{ fill:var(--chart-invested); }
+
+  .tooltip{
+    position:absolute;
+    pointer-events:none;
+    background:var(--surface-3);
+    border:1px solid var(--border);
+    border-radius:7px;
+    padding:9px 11px;
+    font-size:12px;
+    color:var(--text);
+    box-shadow:0 6px 18px rgba(0,0,0,.4);
+    opacity:0;
+    transition:opacity .1s ease;
+    white-space:nowrap;
+    z-index:5;
+  }
+  .tooltip .tt-title{ font-family:'Oswald', sans-serif; letter-spacing:0.05em; color:var(--text-secondary); font-size:10.5px; text-transform:uppercase; margin-bottom:5px;}
+  .tooltip .tt-row{ display:flex; justify-content:space-between; gap:14px; font-family:'JetBrains Mono', monospace; font-variant-numeric:tabular-nums;}
+  .tooltip .tt-row .c1{ color:var(--chart-invested); }
+  .tooltip .tt-row .c2{ color:var(--gold-bright); }
+
+  .hit-col{ fill:transparent; }
+
+  /* ---------- Table ---------- */
+  .table-card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:20px;
+  }
+  .table-scroll{ overflow-x:auto; }
+  table{ border-collapse:collapse; width:100%; min-width:560px; }
+  th, td{
+    text-align:right;
+    padding:9px 12px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12.5px;
+    font-variant-numeric:tabular-nums;
+    white-space:nowrap;
+  }
+  th:first-child, td:first-child{ text-align:left; }
+  th{
+    font-family:'Oswald', sans-serif;
+    font-size:10.5px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    color:var(--text-muted);
+    font-weight:500;
+    border-bottom:1px solid var(--border);
+    padding-bottom:10px;
+  }
+  tbody tr{ border-bottom:1px solid var(--border-soft); }
+  tbody tr:last-child{ border-bottom:none; background:rgba(201,168,76,0.06); }
+  tbody tr:last-child td{ color:var(--gold-bright); font-weight:600; }
+  td.age-cell{ color:var(--text-secondary); font-family:'DM Sans', sans-serif; }
+
+  /* ---------- CTA ---------- */
+  .cta{
+    background:linear-gradient(160deg, var(--surface-3), var(--surface));
+    border:1px solid var(--gold-deep);
+    border-radius:10px;
+    padding:22px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:18px;
+    flex-wrap:wrap;
+  }
+  .cta-text h3{
+    font-family:'Playfair Display', serif;
+    font-weight:700;
+    font-size:19px;
+    margin:0 0 4px;
+    color:var(--text);
+  }
+  .cta-text p{
+    margin:0;
+    font-size:13px;
+    color:var(--text-secondary);
+    max-width:44ch;
+  }
+  .cta-btn{
+    font-family:'Oswald', sans-serif;
+    font-size:12.5px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    font-weight:500;
+    color:var(--bg);
+    background:var(--gold-bright);
+    border:none;
+    border-radius:7px;
+    padding:13px 22px;
+    text-decoration:none;
+    white-space:nowrap;
+    transition:background .15s ease, transform .1s ease;
+    display:inline-block;
+  }
+  .cta-btn:hover{ background:var(--gold); }
+  .cta-btn:active{ transform:translateY(1px); }
+
+  /* ---------- Footer ---------- */
+  .foot{
+    display:flex; flex-direction:column; gap:6px;
+    font-size:11px;
+    color:var(--text-muted);
+    border-top:1px solid var(--border);
+    padding-top:14px;
+    line-height:1.6;
+  }
+  .foot b{ color:var(--text-secondary); }
+
+  @media (max-width:520px){
+    .hero-top{ flex-direction:column; }
+    .stat-row{ grid-template-columns:1fr 1fr; }
+  }
+</style>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Oswald:wght@400;500;600&family=DM+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap">
+
+<div class="wrap">
+
+  <div class="brand">
+    <div class="brand-mark">FORTUNE BOX <span>| where money meets intelligence</span></div>
+
+    <div class="arn">ARN-296038</div>
+  </div>
+
+  <div>
+    <h1>Children Higher Education Fund</h1>
+    <p class="subtitle">Work backwards from your child's education goal to the monthly SIP you need &mdash; stepped up 10% every year, compounding at your assumed return.</p>
+  </div>
+
+  <div>
+    <div class="label">Your Inputs</div>
+    <div class="panel">
+      <div class="grid">
+        <div class="field">
+          <label for="salary">Monthly take-home salary</label>
+          <div class="input-row">
+            <span class="prefix">₹</span>
+            <input type="text" id="salary" value="1,50,000" inputmode="numeric" autocomplete="off">
+          </div>
+          <div class="slider-row">
+            <input type="range" id="salaryRange" value="150000" min="20000" max="500000" step="5000">
+          </div>
+          <span class="hint">used only to check affordability</span>
+        </div>
+
+        <div class="field">
+          <label for="childAge">Child's current age</label>
+          <div class="input-row">
+            <input type="number" id="childAge" value="5" min="0" max="17" step="1" inputmode="numeric">
+            <span class="suffix">years</span>
+          </div>
+          <div class="slider-row">
+            <input type="range" id="childAgeRange" value="5" min="0" max="17" step="1">
+          </div>
+          <span class="hint">corpus targeted for age 18</span>
+        </div>
+
+        <div class="field">
+          <label for="goal">Education corpus goal</label>
+          <div class="input-row">
+            <span class="prefix">₹</span>
+            <input type="text" id="goal" value="50,00,000" inputmode="numeric" autocomplete="off">
+          </div>
+          <div class="slider-row">
+            <input type="range" id="goalRange" value="5000000" min="500000" max="30000000" step="100000">
+          </div>
+          <span class="hint" id="goalHint">&nbsp;</span>
+        </div>
+
+        <div class="field">
+          <label for="cagr">Expected CAGR</label>
+          <div class="input-row">
+            <input type="number" id="cagr" value="14" min="1" max="30" step="0.5" inputmode="decimal">
+            <span class="suffix">% p.a.</span>
+          </div>
+          <div class="slider-row">
+            <input type="range" id="cagrRange" value="14" min="1" max="30" step="0.5">
+          </div>
+          <span class="hint">illustrative, not guaranteed</span>
+        </div>
+
+        <div class="field">
+          <label for="stepup">Annual SIP step-up</label>
+          <div class="input-row">
+            <input type="number" id="stepup" value="10" min="0" max="30" step="1" inputmode="decimal">
+            <span class="suffix">% every year</span>
+          </div>
+          <div class="slider-row">
+            <input type="range" id="stepupRange" value="10" min="0" max="30" step="1">
+          </div>
+          <span class="hint">raise the SIP each year</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="label">Where To Start</div>
+    <div class="hero">
+      <div class="hero-top">
+        <div>
+          <div class="hero-number" id="heroSip">₹0<span class="unit">/ month</span></div>
+          <p class="hero-caption" id="heroCaption"></p>
+        </div>
+      </div>
+      <div class="stat-row">
+        <div class="stat"><span class="k">Investing Horizon</span><span class="v" id="statYears">&mdash;</span></div>
+        <div class="stat"><span class="k">Step-up Schedule</span><span class="v" id="statStepup">&mdash;</span></div>
+        <div class="stat"><span class="k">Total You Invest</span><span class="v" id="statInvested">&mdash;</span></div>
+        <div class="stat"><span class="k">Wealth Gained</span><span class="v" id="statGain">&mdash;</span></div>
+      </div>
+      <div class="afford ok" id="affordChip">
+        <span class="dot"></span>
+        <span id="affordText">&nbsp;</span>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="label">How It Grows</div>
+    <div class="chart-card">
+      <div class="chart-head">
+        <span class="chart-title" id="chartTitle">Corpus growth until your child turns 18</span>
+        <div class="legend">
+          <div class="legend-item"><span class="legend-swatch" style="background:var(--chart-invested)"></span>Total invested</div>
+          <div class="legend-item"><span class="legend-swatch" style="background:var(--chart-corpus)"></span>Corpus value</div>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <svg id="chart" viewBox="0 0 760 340" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="tooltip" id="tooltip"></div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="label">Year By Year</div>
+    <div class="table-card">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Year</th>
+              <th>Child's age</th>
+              <th>Monthly SIP</th>
+              <th>Invested this year</th>
+              <th>Cumulative invested</th>
+              <th>Corpus at year-end</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="cta">
+    <div class="cta-text">
+      <h3>Want a plan built around your actual portfolio?</h3>
+      <p>This calculator is a starting point. Book a one-on-one with Fortune Box to turn it into a real investment plan.</p>
+    </div>
+    <a class="cta-btn" href="https://fortunebox.zohobookings.in/279002000000035054" target="_blank" rel="noopener">Book a Consultation Slot</a>
+  </div>
+
+  <div class="foot">
+    <div><b>Illustrative, not guaranteed.</b> Returns of 14% CAGR are an assumption for planning, not a promise &mdash; mutual fund investments are subject to market risk. Step-up SIPs assume the increased amount is invested reliably every year.</div>
+    <div>Fortune Box is an AMFI-registered Mutual Fund Distributor (ARN-296038). This calculator is for education and illustration only and is not investment advice.</div>
+    <div>© Fortune Box | @fortunebox.in</div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var els = {
+    salary: document.getElementById('salary'),
+    childAge: document.getElementById('childAge'),
+    goal: document.getElementById('goal'),
+    cagr: document.getElementById('cagr'),
+    stepup: document.getElementById('stepup'),
+    salaryRange: document.getElementById('salaryRange'),
+    childAgeRange: document.getElementById('childAgeRange'),
+    goalRange: document.getElementById('goalRange'),
+    cagrRange: document.getElementById('cagrRange'),
+    stepupRange: document.getElementById('stepupRange'),
+    heroSip: document.getElementById('heroSip'),
+    heroCaption: document.getElementById('heroCaption'),
+    statYears: document.getElementById('statYears'),
+    statStepup: document.getElementById('statStepup'),
+    statInvested: document.getElementById('statInvested'),
+    statGain: document.getElementById('statGain'),
+    affordChip: document.getElementById('affordChip'),
+    affordText: document.getElementById('affordText'),
+    goalHint: document.getElementById('goalHint'),
+    chartTitle: document.getElementById('chartTitle'),
+    tableBody: document.getElementById('tableBody'),
+    svg: document.getElementById('chart'),
+    tooltip: document.getElementById('tooltip')
+  };
+
+  function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+
+  // Indian digit grouping, no currency symbol: 5000000 -> "50,00,000"
+  function groupIndian(digits){
+    if (digits.length <= 3) return digits;
+    var last3 = digits.slice(-3);
+    var rest = digits.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',');
+    return rest + ',' + last3;
+  }
+  function parseMoney(str){
+    var digits = (str || '').replace(/[^\d]/g, '');
+    return digits === '' ? 0 : parseInt(digits, 10);
+  }
+  function formatMoneyInput(n){
+    n = Math.max(0, Math.round(n || 0));
+    return groupIndian(String(n));
+  }
+
+  function formatINR(n){
+    n = Math.round(n);
+    var isNeg = n < 0;
+    n = Math.abs(n);
+    var s = n.toString();
+    var last3 = s.length > 3 ? s.slice(-3) : s;
+    var rest = s.length > 3 ? s.slice(0, -3) : '';
+    if (rest !== '') {
+      last3 = ',' + last3;
+      rest = rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',');
+    }
+    return (isNeg ? '-₹' : '₹') + rest + last3;
+  }
+
+  function formatShort(n){
+    var abs = Math.abs(n);
+    if (abs >= 1e7) return '₹' + (n/1e7).toFixed(2).replace(/\.00$/,'') + ' Cr';
+    if (abs >= 1e5) return '₹' + (n/1e5).toFixed(2).replace(/\.00$/,'') + ' L';
+    return formatINR(n);
+  }
+
+  // ---------- Core step-up SIP math ----------
+  function computePlan(goal, years, annualReturnPct, stepUpPct, salary){
+    years = Math.max(1, Math.round(years));
+    var r = annualReturnPct/100;
+    var s = stepUpPct/100;
+    var i = Math.pow(1+r, 1/12) - 1; // monthly rate
+    var monthlyFVFactor = i > 0 ? (Math.pow(1+i,12)-1)/i : 12;
+
+    // solve first-year monthly SIP such that FV at end of `years` == goal
+    var sumFactor = 0;
+    for (var k=1; k<=years; k++){
+      var f = Math.pow(1+s, k-1) * monthlyFVFactor * Math.pow(1+i, 12*(years-k));
+      sumFactor += f;
+    }
+    var sip1 = sumFactor > 0 ? goal / sumFactor : 0;
+
+    // simulate month by month for year-end table + chart series
+    var balance = 0, investedCum = 0;
+    var monthlySip = sip1;
+    var rows = [];
+    for (var y=1; y<=years; y++){
+      var investedThisYear = 0;
+      for (var m=1; m<=12; m++){
+        balance = balance*(1+i) + monthlySip;
+        investedThisYear += monthlySip;
+      }
+      investedCum += investedThisYear;
+      rows.push({
+        year: y,
+        monthlySip: monthlySip,
+        investedThisYear: investedThisYear,
+        investedCum: investedCum,
+        corpus: balance
+      });
+      monthlySip *= (1+s);
+    }
+
+    return {
+      sip1: sip1,
+      years: years,
+      i: i,
+      rows: rows,
+      finalCorpus: rows.length ? rows[rows.length-1].corpus : 0,
+      totalInvested: investedCum
+    };
+  }
+
+  // ---------- Chart rendering ----------
+  var W = 760, H = 340;
+  var M = { top: 18, right: 18, bottom: 34, left: 54 };
+  var plotW = W - M.left - M.right;
+  var plotH = H - M.top - M.bottom;
+
+  function renderChart(plan, childAge){
+    var svg = els.svg;
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+    var rows = plan.rows;
+    var n = rows.length;
+    var maxVal = Math.max(plan.finalCorpus, plan.totalInvested) * 1.08 || 1;
+
+    function x(idx){ return M.left + (n<=1 ? 0 : (idx/(n-1)) * plotW); }
+    function y(v){ return M.top + plotH - (v/maxVal)*plotH; }
+
+    var ns = 'http://www.w3.org/2000/svg';
+    function el(tag, attrs){
+      var e = document.createElementNS(ns, tag);
+      for (var k in attrs) e.setAttribute(k, attrs[k]);
+      return e;
+    }
+
+    // gridlines + y labels (4 steps)
+    var steps = 4;
+    for (var g=0; g<=steps; g++){
+      var v = (maxVal/steps)*g;
+      var gy = y(v);
+      svg.appendChild(el('line', {x1:M.left, x2:W-M.right, y1:gy, y2:gy, class:'gridline'}));
+      var lbl = el('text', {x:M.left-8, y:gy+4, class:'axis-label', 'text-anchor':'end'});
+      lbl.textContent = formatShort(v);
+      svg.appendChild(lbl);
+    }
+
+    // x labels (year -> child age)
+    var xLabelEvery = n > 14 ? Math.ceil(n/8) : (n>8?2:1);
+    for (var idx=0; idx<n; idx++){
+      if (idx % xLabelEvery !== 0 && idx !== n-1) continue;
+      var lx = x(idx);
+      var lbl2 = el('text', {x:lx, y:H-M.bottom+18, class:'axis-label', 'text-anchor':'middle'});
+      lbl2.textContent = 'Age ' + (childAge + idx + 1);
+      svg.appendChild(lbl2);
+    }
+
+    function pathFor(getVal, close){
+      var d = '';
+      for (var idx=0; idx<n; idx++){
+        var px = x(idx), py = y(getVal(rows[idx]));
+        d += (idx===0?'M':'L') + px.toFixed(1) + ',' + py.toFixed(1) + ' ';
+      }
+      if (close){
+        d += 'L' + x(n-1).toFixed(1) + ',' + (M.top+plotH) + ' ';
+        d += 'L' + x(0).toFixed(1) + ',' + (M.top+plotH) + ' Z';
+      }
+      return d;
+    }
+
+    // gradient defs
+    var defs = el('defs', {});
+    var gradCorpus = el('linearGradient', {id:'gradCorpus', x1:'0', y1:'0', x2:'0', y2:'1'});
+    gradCorpus.appendChild(el('stop', {offset:'0%', 'stop-color':'var(--chart-corpus)', 'stop-opacity':'0.32'}));
+    gradCorpus.appendChild(el('stop', {offset:'100%', 'stop-color':'var(--chart-corpus)', 'stop-opacity':'0.02'}));
+    defs.appendChild(gradCorpus);
+    svg.appendChild(defs);
+
+    // invested area (fill lighter, no gradient, sits behind)
+    svg.appendChild(el('path', {d: pathFor(function(r){return r.investedCum;}, true), fill:'var(--chart-invested)', 'fill-opacity':'0.14', stroke:'none'}));
+    // corpus area
+    svg.appendChild(el('path', {d: pathFor(function(r){return r.corpus;}, true), fill:'url(#gradCorpus)', stroke:'none'}));
+
+    // invested line
+    svg.appendChild(el('path', {d: pathFor(function(r){return r.investedCum;}, false), fill:'none', stroke:'var(--chart-invested)', 'stroke-width':'2', 'stroke-linecap':'round', 'stroke-linejoin':'round'}));
+    // corpus line
+    svg.appendChild(el('path', {d: pathFor(function(r){return r.corpus;}, false), fill:'none', stroke:'var(--chart-corpus)', 'stroke-width':'2.5', 'stroke-linecap':'round', 'stroke-linejoin':'round'}));
+
+    // end markers + direct labels
+    var lastIdx = n-1;
+    var cx = x(lastIdx), cyCorpus = y(rows[lastIdx].corpus), cyInvested = y(rows[lastIdx].investedCum);
+    svg.appendChild(el('circle', {cx:cx, cy:cyCorpus, r:4, fill:'var(--chart-corpus)'}));
+    svg.appendChild(el('circle', {cx:cx, cy:cyInvested, r:4, fill:'var(--chart-invested)'}));
+
+    var farRight = cx > W - M.right - 90;
+    var anchor = farRight ? 'end' : 'start';
+    var dx = farRight ? -10 : 10;
+
+    var labCorpus = el('text', {x:cx+dx, y:cyCorpus-8, class:'end-label corpus', 'text-anchor':anchor});
+    labCorpus.textContent = formatShort(rows[lastIdx].corpus);
+    svg.appendChild(labCorpus);
+
+    var labInvested = el('text', {x:cx+dx, y:cyInvested+16, class:'end-label invested', 'text-anchor':anchor});
+    labInvested.textContent = formatShort(rows[lastIdx].investedCum);
+    svg.appendChild(labInvested);
+
+    // hover interaction: one hit column per year
+    var colW = n>1 ? plotW/n : plotW;
+    for (idx=0; idx<n; idx++){
+      (function(idx){
+        var hx = M.left + idx*colW;
+        var hit = el('rect', {x:hx, y:M.top, width:colW, height:plotH, class:'hit-col'});
+        hit.addEventListener('mouseenter', function(){ showTooltip(idx); });
+        hit.addEventListener('mousemove', function(evt){ positionTooltip(evt, idx); });
+        hit.addEventListener('mouseleave', hideTooltip);
+        hit.addEventListener('touchstart', function(){ showTooltip(idx); }, {passive:true});
+        svg.appendChild(hit);
+      })(idx);
+    }
+
+    function showTooltip(idx){
+      var r = rows[idx];
+      els.tooltip.innerHTML =
+        '<div class="tt-title">Age ' + (childAge + idx + 1) + ' &middot; Year ' + r.year + '</div>' +
+        '<div class="tt-row"><span class="c2">Corpus</span><span>' + formatINR(r.corpus) + '</span></div>' +
+        '<div class="tt-row"><span class="c1">Invested</span><span>' + formatINR(r.investedCum) + '</span></div>' +
+        '<div class="tt-row"><span>SIP that year</span><span>' + formatINR(r.monthlySip) + '/mo</span></div>';
+      els.tooltip.style.opacity = '1';
+    }
+    function positionTooltip(evt, idx){
+      var rect = svg.getBoundingClientRect();
+      var wrapRect = svg.parentElement.getBoundingClientRect();
+      var relX = evt.clientX - wrapRect.left;
+      var relY = evt.clientY - wrapRect.top;
+      var ttW = els.tooltip.offsetWidth || 160;
+      var left = relX + 14;
+      if (left + ttW > wrapRect.width) left = relX - ttW - 14;
+      els.tooltip.style.left = left + 'px';
+      els.tooltip.style.top = Math.max(0, relY - 46) + 'px';
+    }
+    function hideTooltip(){ els.tooltip.style.opacity = '0'; }
+  }
+
+  // ---------- Table rendering ----------
+  function renderTable(plan, childAge){
+    var frag = document.createDocumentFragment();
+    plan.rows.forEach(function(r){
+      var tr = document.createElement('tr');
+      tr.innerHTML =
+        '<td>Year ' + r.year + '</td>' +
+        '<td class="age-cell">' + (childAge + r.year - 1) + ' &rarr; ' + (childAge + r.year) + '</td>' +
+        '<td>' + formatINR(r.monthlySip) + '</td>' +
+        '<td>' + formatINR(r.investedThisYear) + '</td>' +
+        '<td>' + formatINR(r.investedCum) + '</td>' +
+        '<td>' + formatINR(r.corpus) + '</td>';
+      frag.appendChild(tr);
+    });
+    els.tableBody.innerHTML = '';
+    els.tableBody.appendChild(frag);
+  }
+
+  // ---------- Main recompute ----------
+  function recompute(){
+    var salary = Math.max(0, parseMoney(els.salary.value));
+    var childAge = clamp(Math.round(parseFloat(els.childAge.value) || 0), 0, 17);
+    var goal = Math.max(1, parseMoney(els.goal.value));
+    var cagr = clamp(parseFloat(els.cagr.value) || 0, 0.5, 40);
+    var stepup = clamp(parseFloat(els.stepup.value) || 0, 0, 40);
+    var years = 18 - childAge;
+    if (years < 1) years = 1;
+
+    var plan = computePlan(goal, years, cagr, stepup, salary);
+
+    els.heroSip.innerHTML = formatINR(plan.sip1) + '<span class="unit">/ month, year 1</span>';
+    els.heroCaption.innerHTML = 'Stepped up <b>' + stepup + '%</b> every year, this reaches <b>' + formatShort(plan.finalCorpus) + '</b> by the time your child turns <b>18</b>, assuming <b>' + cagr + '%</b> CAGR.';
+
+    els.statYears.textContent = years + (years===1?' year':' years') + ' (age ' + childAge + ' → 18)';
+    els.statStepup.textContent = stepup + '% annually';
+    els.statInvested.textContent = formatShort(plan.totalInvested);
+    els.statGain.textContent = formatShort(plan.finalCorpus - plan.totalInvested);
+
+    els.goalHint.textContent = 'by age 18, in ' + years + ' ' + (years===1?'year':'years');
+    els.chartTitle.textContent = 'Corpus growth from age ' + childAge + ' to 18';
+
+    var pctOfSalary = salary > 0 ? (plan.sip1/salary)*100 : null;
+    if (pctOfSalary === null){
+      els.affordChip.className = 'afford ok';
+      els.affordText.innerHTML = 'Add your salary to check affordability.';
+    } else if (pctOfSalary <= 20){
+      els.affordChip.className = 'afford ok';
+      els.affordText.innerHTML = 'This SIP is <b>' + pctOfSalary.toFixed(1) + '%</b> of your monthly salary — comfortably within a healthy range.';
+    } else if (pctOfSalary <= 35){
+      els.affordChip.className = 'afford warn';
+      els.affordText.innerHTML = 'This SIP is <b>' + pctOfSalary.toFixed(1) + '%</b> of your monthly salary — doable, but worth reviewing against your other goals.';
+    } else {
+      els.affordChip.className = 'afford warn';
+      els.affordText.innerHTML = 'This SIP is <b>' + pctOfSalary.toFixed(1) + '%</b> of your monthly salary — stretch the timeline or the goal if this feels heavy.';
+    }
+
+    renderChart(plan, childAge);
+    renderTable(plan, childAge);
+  }
+
+  function setFill(range){
+    var min = parseFloat(range.min), max = parseFloat(range.max), val = parseFloat(range.value);
+    var pct = max > min ? ((val-min)/(max-min))*100 : 0;
+    range.style.setProperty('--fill', pct + '%');
+  }
+
+  var pairs = [
+    [els.salary, els.salaryRange, true],
+    [els.childAge, els.childAgeRange, false],
+    [els.goal, els.goalRange, true],
+    [els.cagr, els.cagrRange, false],
+    [els.stepup, els.stepupRange, false]
+  ];
+
+  pairs.forEach(function(pair){
+    var numberEl = pair[0], rangeEl = pair[1], isMoney = pair[2];
+
+    numberEl.addEventListener('input', function(){
+      if (isMoney){
+        var caretFromEnd = numberEl.value.length - numberEl.selectionStart;
+        var raw = parseMoney(numberEl.value);
+        var formatted = formatMoneyInput(raw);
+        numberEl.value = formatted;
+        var pos = Math.max(0, formatted.length - caretFromEnd);
+        numberEl.setSelectionRange(pos, pos);
+        var clampedM = clamp(raw, parseFloat(rangeEl.min), parseFloat(rangeEl.max));
+        rangeEl.value = clampedM;
+      } else {
+        var v = parseFloat(numberEl.value);
+        if (!isNaN(v)){
+          var clamped = clamp(v, parseFloat(rangeEl.min), parseFloat(rangeEl.max));
+          rangeEl.value = clamped;
+        }
+      }
+      setFill(rangeEl);
+      recompute();
+    });
+
+    rangeEl.addEventListener('input', function(){
+      numberEl.value = isMoney ? formatMoneyInput(rangeEl.value) : rangeEl.value;
+      setFill(rangeEl);
+      recompute();
+    });
+
+    setFill(rangeEl);
+  });
+
+  recompute();
+})();
+</script>
+
+<script src="/assets/js/consultation-popup.js" defer></script>
+<script src="/assets/js/tool-navigation.js" defer></script>
+</body></html>

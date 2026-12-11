@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ETF Strategy Backtester</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root{
+  --bg:#07090F;--bg2:#0E1117;--bg3:#141820;--bg4:#1A1F2A;
+  --bd:#1E2433;--bd2:#252D3D;
+  --tx:#EDF0F7;--tx2:#7B89A8;--tx3:#3D4D66;
+  --green:#00E5A0;--gdim:#003D2B;--gbg:rgba(0,229,160,.08);
+  --red:#FF4D6A;--rdim:#3D0010;--rbg:rgba(255,77,106,.08);
+  --blue:#4D9EFF;--bbg:rgba(77,158,255,.08);
+  --amber:#FFB547;--abg:rgba(255,181,71,.1);
+  --purple:#9D6FFF;--pbg:rgba(157,111,255,.1);
+  --r:6px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--tx);font-family:'Outfit',sans-serif;font-size:14px;min-height:100vh;line-height:1.5;}
+/* NAV */
+nav{display:flex;align-items:center;justify-content:space-between;padding:.9rem 1.5rem;border-bottom:1px solid var(--bd);position:sticky;top:0;background:rgba(7,9,15,.95);backdrop-filter:blur(20px);z-index:100;}
+.brand{display:flex;align-items:center;gap:10px;}
+.bicon{width:30px;height:30px;border-radius:7px;background:linear-gradient(135deg,var(--green),var(--blue));display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#000;font-family:'JetBrains Mono',monospace;}
+.bname{font-size:15px;font-weight:700;letter-spacing:-.3px;}
+.bname span{color:var(--green);}
+.ntag{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--tx3);letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--bd2);padding:2px 7px;border-radius:20px;}
+/* LAYOUT */
+.page{display:grid;grid-template-columns:300px 1fr;min-height:calc(100vh - 52px);}
+.sidebar{border-right:1px solid var(--bd);padding:1.25rem;overflow-y:auto;background:var(--bg2);}
+.main{padding:1.25rem;overflow-y:auto;}
+/* SIDEBAR */
+.ssec{margin-bottom:1.5rem;}
+.stitle{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--tx3);margin-bottom:.6rem;display:flex;align-items:center;gap:5px;}
+.stitle::before{content:'';display:block;width:3px;height:9px;background:var(--green);border-radius:2px;}
+.stitle.sell::before{background:var(--red);}
+.prow{margin-bottom:.6rem;}
+.plbl{font-size:11px;color:var(--tx2);margin-bottom:3px;display:flex;justify-content:space-between;}
+.plbl b{color:var(--green);font-weight:500;}
+.plbl.sell b{color:var(--red);}
+input[type=range]{-webkit-appearance:none;width:100%;height:3px;background:var(--bd2);border-radius:2px;outline:none;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:var(--green);cursor:pointer;}
+.fpg{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;}
+.fp{font-size:11px;padding:2px 9px;border-radius:20px;border:1px solid var(--bd2);cursor:pointer;color:var(--tx2);transition:all .12s;user-select:none;}
+.fp.on{background:var(--gdim);border-color:var(--green);color:var(--green);}
+.fp.ld{border-color:var(--amber);color:var(--amber);animation:fpl 1s infinite;}
+@keyframes fpl{0%,100%{opacity:1}50%{opacity:.4}}
+.brow{display:flex;gap:5px;margin-bottom:6px;}
+.smbtn{flex:1;font-size:10px;padding:4px;border-radius:4px;border:1px solid var(--bd2);cursor:pointer;color:var(--tx2);background:transparent;}
+.smbtn:hover{color:var(--tx);border-color:var(--bd)}
+.runbtn{width:100%;margin-top:6px;padding:10px;border-radius:var(--r);border:none;font-size:13px;font-weight:600;cursor:pointer;background:linear-gradient(135deg,#00b07a,var(--green));color:#000;}
+.runbtn:hover{opacity:.9;}.runbtn:disabled{opacity:.4;cursor:not-allowed;}
+.prog{display:none;margin-top:8px;}
+.ptxt{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--tx2);margin-bottom:4px;}
+.pbar{background:var(--bd2);border-radius:2px;height:3px;overflow:hidden;}
+.pfill{height:100%;background:var(--green);transition:width .3s;border-radius:2px;}
+/* KPI */
+.kgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:1.25rem;}
+.kcard{background:var(--bg2);border:1px solid var(--bd);border-radius:var(--r);padding:12px 14px;position:relative;overflow:hidden;}
+.kcard::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.kcard.g::before{background:var(--green)}.kcard.b::before{background:var(--blue)}.kcard.a::before{background:var(--amber)}.kcard.p::before{background:var(--purple)}.kcard.r::before{background:var(--red)}.kcard.n::before{background:var(--tx3)}
+.klbl{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--tx3);margin-bottom:5px;}
+.kval{font-family:'JetBrains Mono',monospace;font-size:19px;font-weight:700;line-height:1;}
+.kval.g{color:var(--green)}.kval.b{color:var(--blue)}.kval.a{color:var(--amber)}.kval.p{color:var(--purple)}.kval.r{color:var(--red)}
+.ksub{font-size:10px;color:var(--tx3);margin-top:3px;}
+/* TABS */
+.ftabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:1rem;}
+.ftab{font-size:11px;padding:3px 10px;border-radius:20px;border:1px solid var(--bd);cursor:pointer;color:var(--tx2);}
+.ftab.act{background:var(--bbg);border-color:var(--blue);color:var(--blue);}
+.ftab.g{border-color:var(--green);color:var(--green);}
+.ftab.r{border-color:var(--red);color:var(--red);}
+/* MINI STATS */
+.mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:1rem;}
+.mc{background:var(--bg3);border:1px solid var(--bd);border-radius:var(--r);padding:8px 10px;}
+.ml{font-size:9px;color:var(--tx3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px;}
+.mv{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;}
+/* SECTION TITLE */
+.sectl{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--tx3);margin-bottom:.6rem;display:flex;align-items:center;gap:8px;}
+.sectl::after{content:'';flex:1;height:1px;background:var(--bd);}
+/* CHART */
+.chwrap{background:var(--bg2);border:1px solid var(--bd);border-radius:var(--r);padding:1rem;margin-bottom:1rem;}
+/* TABLES */
+.dtbl{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:1rem;}
+.dtbl th{font-family:'JetBrains Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:var(--tx3);padding:6px 8px;border-bottom:1px solid var(--bd);background:var(--bg3);text-align:left;}
+.dtbl td{font-family:'JetBrains Mono',monospace;padding:7px 8px;border-bottom:1px solid var(--bd2);color:var(--tx2);}
+.dtbl td.nm{font-family:'Outfit',sans-serif;}
+.dtbl tr:hover td{background:var(--bg3);}
+/* TRADE LOG */
+.tlog{background:var(--bg2);border:1px solid var(--bd);border-radius:var(--r);overflow:hidden;margin-bottom:1rem;}
+.thead{display:grid;grid-template-columns:90px 58px 72px 65px 75px 75px 1fr;background:var(--bg3);border-bottom:1px solid var(--bd);}
+.thead div{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--tx3);padding:6px 8px;}
+.tbody{overflow-y:visible;}
+.trow{display:grid;grid-template-columns:90px 58px 72px 65px 75px 75px 1fr;border-bottom:1px solid var(--bd2);}
+.trow:hover{background:var(--bg3)}.trow:last-child{border-bottom:none;}
+.trow>div{font-family:'JetBrains Mono',monospace;font-size:11px;padding:7px 8px;color:var(--tx2);}
+.trow>.dm{font-family:'Outfit',sans-serif;font-size:10px;color:var(--tx3);}
+.tag{display:inline-block;padding:1px 6px;border-radius:3px;font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;}
+.tag.b{background:var(--gdim);color:var(--green);}
+.tag.s{background:var(--rdim);color:var(--red);}
+.tag.t{background:var(--abg);color:var(--amber);}
+/* SKIPPED */
+.skip{background:var(--bg3);border:1px solid var(--bd);border-radius:var(--r);padding:10px 12px;margin-bottom:1rem;}
+.skiprow{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--bd2);font-size:11px;}
+.skiprow:last-child{border-bottom:none;}
+/* NOTE */
+.note{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--tx3);font-style:italic;margin-bottom:.6rem;}
+/* PLACEHOLDER */
+.ph{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:380px;color:var(--tx3);text-align:center;gap:10px;}
+.ph .ico{font-size:2.5rem;opacity:.15;}
+.ph p{font-size:13px;font-family:'JetBrains Mono',monospace;}
+/* SCROLL */
+::-webkit-scrollbar{width:3px;height:3px;background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--bd2);border-radius:2px;}
+@media(max-width:860px){.page{grid-template-columns:1fr;}.sidebar{border-right:none;border-bottom:1px solid var(--bd);}.kgrid{grid-template-columns:repeat(2,1fr);}.mgrid{grid-template-columns:repeat(2,1fr);}}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/assets/img/favicon-192.png">
+<link rel="canonical" href="https://fortunebox.in/tools/apps/etf-backtester/">
+<link rel="stylesheet" href="/assets/css/tool-navigation.css">
+</head>
+<body>
+<nav>
+  <div class="brand"><div class="bicon">BT</div><div class="bname">ETF <span>Backtester</span></div></div>
+  <div class="ntag">Sector Rotation Strategy · Uses all available NAV history</div>
+</nav>
+<div class="page">
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="ssec">
+    <div class="stitle">Select Funds</div>
+    <div class="fpg" id="fpg"></div>
+    <div class="brow">
+      <button class="smbtn" id="btnAll" onclick="sAll()">All 18</button>
+      <button class="smbtn" onclick="sNone()">Clear</button>
+    </div>
+    <div style="font-size:10px;color:var(--tx3);line-height:1.5;margin-top:4px;">Click fund to toggle. ✕ to remove it permanently.</div>
+  </div>
+
+  <div class="ssec">
+    <div class="stitle">Add Fund</div>
+    <div class="prow">
+      <div class="plbl">MF API Code</div>
+      <input type="text" id="addCode" placeholder="e.g. 149465" maxlength="10"
+        style="width:100%;background:var(--bg3);border:1px solid var(--bd2);color:var(--tx);font-family:'JetBrains Mono',monospace;font-size:12px;padding:6px 8px;border-radius:var(--r);outline:none;margin-bottom:5px;"
+        oninput="this.style.borderColor='var(--bd2)'" />
+    </div>
+    <div class="prow">
+      <div class="plbl">Label (short name)</div>
+      <input type="text" id="addLabel" placeholder="e.g. MNC" maxlength="14"
+        style="width:100%;background:var(--bg3);border:1px solid var(--bd2);color:var(--tx);font-family:'JetBrains Mono',monospace;font-size:12px;padding:6px 8px;border-radius:var(--r);outline:none;margin-bottom:5px;"
+        oninput="this.style.borderColor='var(--bd2)'" />
+    </div>
+    <button onclick="addFund()"
+      style="width:100%;padding:7px;border-radius:var(--r);border:1px solid var(--green);background:var(--gdim);color:var(--green);font-size:11px;font-weight:600;cursor:pointer;">
+      + Verify &amp; Add Fund
+    </button>
+    <div id="addStatus" style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--tx3);margin-top:5px;min-height:14px;"></div>
+  </div>
+
+  <div class="ssec">
+    <div class="stitle">Backtest Period</div>
+    <div class="prow">
+      <div class="plbl">Start Year <b id="v_yr">2016</b></div>
+      <input type="range" id="r_yr" min="2010" max="2025" value="2016" step="1" oninput="sv('yr',this.value)">
+    </div>
+<div style="font-size:10px;color:var(--tx3);line-height:1.5;">Funds launched after the start year use their earliest available data automatically.</div>
+  </div>
+
+  <div class="ssec">
+    <div class="stitle">Buy Rules</div>
+    <div class="prow"><div class="plbl">ATH drawdown trigger <b id="v_ath">20%</b></div><input type="range" id="r_ath" min="5" max="60" value="20" step="1" oninput="sv('ath',this.value+'%')"></div>
+    <div class="prow"><div class="plbl">Initial investment <b id="v_init">₹1,00,000</b></div><input type="range" id="r_init" min="10000" max="500000" value="100000" step="10000" oninput="sv('init','₹'+Number(this.value).toLocaleString('en-IN'))"></div>
+    <div class="prow"><div class="plbl">Step-down % to double <b id="v_step">10%</b></div><input type="range" id="r_step" min="3" max="30" value="10" step="1" oninput="sv('step',this.value+'%')"></div>
+    <div class="prow"><div class="plbl">Max averaging levels <b id="v_lvl">5</b></div><input type="range" id="r_lvl" min="1" max="8" value="5" step="1" oninput="sv('lvl',this.value)"></div>
+    <div class="prow"><div class="plbl">Top-up fraction of qty <b id="v_topup">25%</b></div><input type="range" id="r_topup" min="5" max="100" value="25" step="5" oninput="sv('topup',this.value+'%')"></div>
+  </div>
+
+  <div class="ssec">
+    <div class="stitle sell">Sell Rules</div>
+    <div class="prow"><div class="plbl sell">First sell profit target <b id="v_sp">30%</b></div><input type="range" id="r_sp" min="5" max="100" value="30" step="5" oninput="sv('sp',this.value+'%')"></div>
+    <div class="prow"><div class="plbl sell">First sell fraction <b id="v_sf1">33%</b></div><input type="range" id="r_sf1" min="10" max="100" value="33" step="1" oninput="sv('sf1',this.value+'%')"></div>
+    <div class="prow"><div class="plbl sell">Trailing sell step % <b id="v_ss">10%</b></div><input type="range" id="r_ss" min="5" max="40" value="10" step="1" oninput="sv('ss',this.value+'%')"></div>
+    <div class="prow"><div class="plbl sell">Trailing sell fraction <b id="v_sf2">33%</b></div><input type="range" id="r_sf2" min="10" max="100" value="33" step="1" oninput="sv('sf2',this.value+'%')"></div>
+  </div>
+
+  <button class="runbtn" id="runBtn" onclick="run()">▶ Run Backtest</button>
+  <div class="prog" id="prog"><div class="ptxt" id="ptxt">Loading…</div><div class="pbar"><div class="pfill" id="pfill" style="width:0%"></div></div></div>
+</div>
+
+<!-- MAIN -->
+<div class="main" id="main">
+  <div class="ph"><div class="ico">⚡</div><p>Select funds, set parameters,<br>then hit Run Backtest.</p><p style="font-size:11px;opacity:.6;">Uses all available history from mfapi.in</p></div>
+</div>
+
+</div>
+
+<script>
+const ETFS=[
+  {c:'149465',l:'Auto'},{c:'134008',l:'Bank'},{c:'153191',l:'Consumption'},
+  {c:'153180',l:'E-Cap'},{c:'152715',l:'EV'},{c:'149072',l:'FMCG'},
+  {c:'152476',l:'Gold'},{c:'153229',l:'Rail'},{c:'148957',l:'Health'},
+  {c:'120621',l:'Infra'},{c:'148408',l:'IT'},{c:'152769',l:'Metal'},
+  {c:'152846',l:'Defense'},{c:'152541',l:'Realty'},{c:'152748',l:'Oil'},
+  {c:'106929',l:'PSU Bank'},{c:'149758',l:'Silver'},{c:'150344',l:'Digital'}
+];
+const sel=new Set(),cache=new Map();let charts=[],actF=0,allR=[];
+// Pre-seeded known splits: key = "code_DD-MM-YYYY" (date of NAV drop), value = qty multiplier
+const splitMap=new Map([]);
+
+function renderPills(){
+  const fpg=document.getElementById('fpg');
+  fpg.innerHTML='';
+  ETFS.forEach(f=>{
+    const wrap=document.createElement('div');
+    wrap.style.cssText='display:inline-flex;align-items:center;gap:0;margin:2px;';
+    const pill=document.createElement('div');
+    pill.className='fp'+(sel.has(f.c)?' on':'');
+    pill.id='p_'+f.c;
+    pill.textContent=f.l;
+    pill.style.cssText='border-radius:20px 0 0 20px;margin:0;';
+    pill.onclick=()=>{
+      if(sel.has(f.c)){sel.delete(f.c);pill.className='fp';}
+      else{sel.add(f.c);pill.className='fp on';}
+    };
+    const del=document.createElement('div');
+    del.textContent='✕';
+    del.title='Remove '+f.l;
+    del.style.cssText='font-size:8px;padding:2px 5px;border-radius:0 20px 20px 0;border:1px solid var(--bd2);border-left:none;cursor:pointer;color:var(--tx3);background:var(--bg3);line-height:1.6;transition:all .12s;';
+    del.onmouseenter=()=>{del.style.color='var(--red)';del.style.background='var(--rdim)';del.style.borderColor='var(--red)';};
+    del.onmouseleave=()=>{del.style.color='var(--tx3)';del.style.background='var(--bg3)';del.style.borderColor='var(--bd2)';};
+    del.onclick=(e)=>{
+      e.stopPropagation();
+      if(!confirm(`Remove "${f.l}" from the fund list?`)) return;
+      const idx=ETFS.findIndex(x=>x.c===f.c);
+      if(idx>-1) ETFS.splice(idx,1);
+      sel.delete(f.c);
+      renderPills();
+      updateAllCount();
+    };
+    wrap.appendChild(pill);wrap.appendChild(del);
+    fpg.appendChild(wrap);
+  });
+}
+
+function updateAllCount(){
+  const btn=document.getElementById('btnAll');
+  if(btn) btn.textContent='All '+ETFS.length;
+}
+
+function sAll(){ETFS.forEach(f=>{sel.add(f.c);const p=document.getElementById('p_'+f.c);if(p)p.className='fp on';});}
+function sNone(){ETFS.forEach(f=>{sel.delete(f.c);const p=document.getElementById('p_'+f.c);if(p)p.className='fp';});}
+function sv(k,v){document.getElementById('v_'+k).textContent=v;}
+function gv(k){return parseFloat(document.getElementById('r_'+k).value);}
+
+async function addFund(){
+  const codeRaw=document.getElementById('addCode').value.trim();
+  const label=document.getElementById('addLabel').value.trim();
+  const status=document.getElementById('addStatus');
+  if(!codeRaw){status.style.color='var(--red)';status.textContent='Enter a fund code.';return;}
+  if(!label){status.style.color='var(--red)';status.textContent='Enter a short label.';return;}
+  if(ETFS.find(f=>f.c===codeRaw)){status.style.color='var(--amber)';status.textContent='Fund already in list.';return;}
+  status.style.color='var(--tx3)';status.textContent='Verifying…';
+  try{
+    const r=await fetch(`https://api.mfapi.in/mf/${codeRaw}`);
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const j=await r.json();
+    if(!j.data||!j.data.length) throw new Error('No NAV data returned');
+    const name=j.meta?.scheme_name||label;
+    // cache immediately so run() doesn't re-fetch
+    const data=j.data.map(d=>{const[dd,mm,yy]=d.date.split('-');return{date:new Date(`${yy}-${mm}-${dd}`),nav:parseFloat(d.nav),ds:d.date};}).filter(d=>!isNaN(d.nav)).sort((a,b)=>a.date-b.date);
+    cache.set(codeRaw,{name,data});
+    ETFS.push({c:codeRaw,l:label});
+    sel.add(codeRaw);
+    renderPills();
+    updateAllCount();
+    document.getElementById('addCode').value='';
+    document.getElementById('addLabel').value='';
+    status.style.color='var(--green)';
+    status.textContent=`✓ Added: ${name.slice(0,42)}`;
+  }catch(e){
+    status.style.color='var(--red)';
+    status.textContent='Error: '+e.message+'. Check the code.';
+  }
+}
+
+// allow Enter key on inputs
+['addCode','addLabel'].forEach(id=>{
+  document.getElementById(id)?.addEventListener('keydown',e=>{if(e.key==='Enter')addFund();});
+});
+
+renderPills();
+updateAllCount();
+
+const fC=n=>'₹'+n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fK=n=>{const a=Math.abs(n),s=n<0?'-':'';if(a>=10000000)return s+'₹'+(a/10000000).toFixed(2)+'Cr';if(a>=100000)return s+'₹'+(a/100000).toFixed(2)+'L';if(a>=1000)return s+'₹'+(a/1000).toFixed(1)+'K';return s+'₹'+a.toFixed(0);};
+const fP=n=>(n>=0?'+':'')+n.toFixed(2)+'%';
+const fD=d=>{const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];return`${d.getDate()} ${M[d.getMonth()]} ${d.getFullYear()}`;};
+const fDS=s=>{if(!s)return'';const[dd,mm,yy]=s.split('-');return fD(new Date(`${yy}-${mm}-${dd}`));};
+
+async function fetchNAV(code){
+  if(cache.has(code))return cache.get(code);
+  const r=await fetch(`https://api.mfapi.in/mf/${code}`);
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const j=await r.json();
+  const data=j.data.map(d=>{const[dd,mm,yy]=d.date.split('-');return{date:new Date(`${yy}-${mm}-${dd}`),nav:parseFloat(d.nav),ds:d.date};}).filter(d=>!isNaN(d.nav)).sort((a,b)=>a.date-b.date);
+  const res={name:j.meta.scheme_name,data};cache.set(code,res);return res;
+}
+
+function simulate(data, p, qtyMultipliers=[]){
+  let qty=0, ath=0, inv=0, real=0, avg=0;
+  let lastBuy=null, lastSell=null, lvl=0, maxD=0, maxDrop=0;
+  let costBasis=0;
+  const trades=[];
+
+  function doBuy(nav,amt,ds,date,type,note){
+    const u=amt/nav;
+    qty+=u; inv+=amt; costBasis+=amt;
+    avg=costBasis/qty; lastBuy=nav;
+    trades.push({ds,date,type,nav,units:u,amt,qty,avg,note});
+  }
+
+  function doSell(nav,sq,ds,date,note){
+    const pr=sq*nav, g=pr-sq*avg;
+    costBasis-=sq*avg;
+    qty-=sq; real+=pr;
+    trades.push({ds,date,type:'SELL',nav,units:sq,amt:pr,qty,avg,gain:g,note});
+    if(qty<0.001){ qty=0;lvl=0;lastBuy=null;lastSell=null;avg=0;costBasis=0; }
+  }
+
+  let _splitIdx=0;
+  const _data=data; // keep ref for idx lookup
+  for(let _di=0;_di<data.length;_di++){
+    const{date,nav,ds}=data[_di];
+    // ── Apply qty multiplier on split date ──
+    if(qtyMultipliers.length){
+      while(_splitIdx<qtyMultipliers.length && qtyMultipliers[_splitIdx].idx===_di){
+        const mult=qtyMultipliers[_splitIdx].mult;
+        if(qty>0.001){
+          // multiply units, keep cost basis same (NAV drops proportionally)
+          qty*=mult;
+          // avg cost per unit adjusts proportionally
+          avg=costBasis/qty;
+        }
+        _splitIdx++;
+      }
+    }
+    if(nav>ath)ath=nav;
+    const dATH=ath>0?(ath-nav)/ath*100:0;
+    if(dATH>maxDrop)maxDrop=dATH;
+    const dep=inv-real; if(dep>maxD)maxD=dep;
+
+    // ── BUY LOGIC ──
+    if(lvl===0){
+      // Not holding — wait for ATH drawdown re-entry
+      if(ath>0 && dATH>=p.ath){
+        doBuy(nav,p.init,ds,date,'BUY1',`Re-entry — ${dATH.toFixed(1)}% below ATH ${fC(ath)}`);
+        lvl=1; lastSell=null;
+      }
+    } else {
+      // Holding — exactly one buy can fire per data point
+      let boughtThisBar=false;
+
+      if(lastSell!==null){
+        // ── PARTIAL SELL STATE: use ath% drop from last sell as re-buy trigger ──
+        const dropFromSell=(lastSell-nav)/lastSell*100;
+        if(dropFromSell>=p.ath){
+          const tq=qty*(p.topup/100),add=tq*nav;
+          doBuy(nav,add,ds,date,'TOPUP',`Top-up ${p.topup}% — ${dropFromSell.toFixed(1)}% below last sell ${fC(lastSell)}`);
+          lastSell=nav; // reset sell ref so trailing sell measures from here
+          boughtThisBar=true;
+        }
+      } else if(lastBuy!==null){
+        // ── NORMAL HOLD STATE: step% drop from last buy ──
+        const drop=(lastBuy-nav)/lastBuy*100;
+        if(drop>=p.step){
+          if(lvl<=p.lvl){
+            // Doubling ladder
+            const prev=p.init*Math.pow(2,lvl-1),add=prev*2;
+            doBuy(nav,add,ds,date,'BUY'+(lvl+1),`Level ${lvl+1} — ${drop.toFixed(1)}% below last buy`);
+            lvl++;
+          } else {
+            // Beyond max levels — top-up
+            const tq=qty*(p.topup/100),add=tq*nav;
+            doBuy(nav,add,ds,date,'TOPUP',`Top-up ${p.topup}% — ${drop.toFixed(1)}% below last buy`);
+          }
+          boughtThisBar=true;
+        }
+      }
+
+      // SELL: profit from avg OR trailing from lastSell
+      if(qty>0.001){
+        const prof=(nav-avg)/avg*100;
+        if(lastSell===null && prof>=p.sp){
+          const sq=qty*(p.sf1/100);
+          doSell(nav,sq,ds,date,`+${prof.toFixed(1)}% profit — first sell (${p.sf1}% of qty). Realised ${fK(sq*nav-sq*avg)}`);
+          if(qty>0.001) lastSell=nav;
+        } else if(lastSell!==null){
+          const rise=(nav-lastSell)/lastSell*100;
+          if(rise>=p.ss){
+            const sq=qty*(p.sf2/100);
+            doSell(nav,sq,ds,date,`Trailing +${rise.toFixed(1)}% from last sell. Realised ${fK(sq*nav-sq*avg)}`);
+            if(qty>0.001) lastSell=nav;
+          }
+        }
+      }
+    }
+  }
+  const finalNAV=data[data.length-1]?.nav||0,mkt=qty*finalNAV,tot=mkt+real-inv,pct=inv>0?tot/inv*100:0;
+  const first=trades[0]?.date,last=data[data.length-1]?.date||new Date();
+  let cagr=0;if(first&&inv>0){const y=(last-first)/(365.25*24*3600*1000);if(y>0.05)cagr=(Math.pow((mkt+real)/inv,1/y)-1)*100;}
+  const firstDS=data[0]?.ds||'',lastDS=data[data.length-1]?.ds||'';
+  const dataYrs=data.length>1?((data[data.length-1].date-data[0].date)/(365.25*24*3600*1000)).toFixed(1):'0';
+  return{trades,qty,avg,inv,real,mkt,tot,pct,cagr,maxD,finalNAV,first,last,firstDS,lastDS,dataYrs,maxDrop,buys:trades.filter(t=>t.type!=='SELL'),sells:trades.filter(t=>t.type==='SELL')};
+}
+
+async function run(){
+  if(!sel.size){alert('Select at least one fund.');return;}
+  const p={
+    ath:gv('ath'),init:gv('init'),step:gv('step'),lvl:gv('lvl'),topup:gv('topup'),
+    sp:gv('sp'),sf1:gv('sf1'),ss:gv('ss'),sf2:gv('sf2'),
+    yr:parseInt(document.getElementById('r_yr').value)
+  };
+  const btn=document.getElementById('runBtn');btn.disabled=true;
+  document.getElementById('prog').style.display='block';
+  charts.forEach(c=>{try{c.destroy();}catch(e){}});charts=[];allR=[];actF=0;
+  document.getElementById('main').innerHTML='';
+  const codes=[...sel];
+  for(let i=0;i<codes.length;i++){
+    const code=codes[i],etf=ETFS.find(f=>f.c===code);
+    document.getElementById('ptxt').textContent=`Fetching ${etf.l}… (${i+1}/${codes.length})`;
+    document.getElementById('pfill').style.width=((i/codes.length)*100)+'%';
+    document.getElementById('p_'+code).className='fp ld';
+    try{
+      const{name,data}=await fetchNAV(code);
+      const sd=new Date(p.yr,0,1);
+      const fd=data.filter(d=>d.date>=sd);
+      const useData=fd.length>=10?fd:data;
+      const res=simulate(useData,p);
+      allR.push({code,label:etf.l,name,data:useData,res,ok:true});
+      document.getElementById('p_'+code).className='fp on';
+    }catch(e){
+      allR.push({code,label:etf.l,error:e.message,ok:false});
+      document.getElementById('p_'+code).className='fp';
+    }
+  }
+  document.getElementById('pfill').style.width='100%';
+  document.getElementById('prog').style.display='none';
+  btn.disabled=false;
+  window._lastP=p;
+  window._lastFetched=allR.filter(f=>f.ok).map(f=>({ok:true,code:f.code,label:f.label,name:f.name,data:f.data}));
+  renderAll(p);
+}
+
+// ── SPLIT DETECTION ──
+function detectSplits(fetchedFunds){
+  const events=[];
+  for(const f of fetchedFunds){
+    if(!f.ok||!f.data) continue;
+    for(let i=1;i<f.data.length;i++){
+      const prev=f.data[i-1], curr=f.data[i];
+      const drop=(prev.nav-curr.nav)/prev.nav*100;
+      if(drop>=49){
+        events.push({
+          code:f.code, label:f.label,
+          prevDate:prev.ds, prevNAV:prev.nav,
+          currDate:curr.ds, currNAV:curr.nav,
+          drop:drop.toFixed(1)
+        });
+      }
+    }
+  }
+  return events;
+}
+
+function buildSplitTable(events){
+  if(!events.length) return '';
+  const rows = events.map(e=>`
+    <tr>
+      <td style="font-weight:600;color:var(--tx)">${e.label}</td>
+      <td style="font-family:'JetBrains Mono',monospace">${e.prevDate}</td>
+      <td style="font-family:'JetBrains Mono',monospace;color:var(--tx2)">₹${e.prevNAV.toFixed(4)}</td>
+      <td style="font-family:'JetBrains Mono',monospace">${e.currDate}</td>
+      <td style="font-family:'JetBrains Mono',monospace;color:var(--red)">₹${e.currNAV.toFixed(4)}</td>
+      <td style="font-family:'JetBrains Mono',monospace;color:var(--red)">${e.drop}%</td>
+      <td>
+        <input type="number" id="split_${e.code}_${e.currDate}"
+          placeholder="e.g. 2 for 1:2"
+          min="1" step="1" value="${splitMap.get(e.code+'_'+e.currDate)||''}"
+          style="width:90px;background:var(--bg3);border:1px solid var(--bdr2);color:var(--tx);
+                 font-family:'JetBrains Mono',monospace;font-size:11px;padding:4px 7px;
+                 border-radius:4px;outline:none;${splitMap.get(e.code+'_'+e.currDate)?'border-color:var(--green)':''}"
+          oninput="this.style.borderColor=this.value?'var(--green)':'var(--bdr2)'">
+      </td>
+    </tr>`).join('');
+
+  return `
+  <div style="margin-top:1.5rem;">
+    <div style="font-size:9px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);margin-bottom:.75rem;display:flex;align-items:center;gap:8px;">
+      ⚠ Detected Splits / Corporate Actions
+      <span style="flex:1;height:1px;background:var(--bdr);display:block;"></span>
+      <span style="font-size:9px;color:var(--tx3);letter-spacing:0;text-transform:none;font-weight:400;">Single-day NAV drops ≥ 49%</span>
+    </div>
+    <div style="background:var(--bg2);border:1px solid rgba(255,176,32,0.3);border-radius:var(--r);overflow:hidden;margin-bottom:10px;">
+      <table style="width:100%;border-collapse:collapse;font-size:11px;">
+        <thead>
+          <tr style="background:rgba(255,176,32,0.08);border-bottom:1px solid rgba(255,176,32,0.2);">
+            <th style="padding:7px 10px;text-align:left;font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--amber);">Fund</th>
+            <th style="padding:7px 10px;text-align:left;font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--amber);">Before Date</th>
+            <th style="padding:7px 10px;text-align:left;font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--amber);">Before NAV</th>
+            <th style="padding:7px 10px;text-align:left;font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--amber);">After Date</th>
+            <th style="padding:7px 10px;text-align:left;font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--amber);">After NAV</th>
+            <th style="padding:7px 10px;text-align:left;font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--amber);">Drop</th>
+            <th style="padding:7px 10px;text-align:left;font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--amber);">Qty Multiplier</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <button onclick="applySplitsAndRun()" style="background:linear-gradient(135deg,#92610a,var(--amber));color:#000;border:none;padding:8px 18px;font-family:'Outfit',sans-serif;font-size:12px;font-weight:700;border-radius:var(--r);cursor:pointer;">
+        ↺ Apply Splits &amp; Re-run
+      </button>
+      <span style="font-size:10px;color:var(--tx3);">Enter the quantity multiplier for each split (e.g. 1:2 split → enter 2). Blank = ignore.</span>
+    </div>
+  </div>`;
+}
+
+// called when user clicks "Apply Splits & Re-run"
+function applySplitsAndRun(){
+  // collect all filled multipliers from inputs
+  splitMap.clear();
+  document.querySelectorAll('input[id^="split_"]').forEach(inp=>{
+    if(inp.value && parseFloat(inp.value)>=1){
+      // id format: split_{code}_{DD-MM-YYYY}
+      // date is last 10 chars (DD-MM-YYYY), code is everything before
+      const raw=inp.id.replace('split_','');
+      const ds=raw.slice(-10);           // DD-MM-YYYY
+      const code=raw.slice(0,-11);       // remove trailing _DD-MM-YYYY
+      splitMap.set(code+'_'+ds, parseFloat(inp.value));
+    }
+  });
+  // re-run with splits applied
+  runWithSplits();
+}
+
+// ── SPLIT-AWARE SIMULATION ──
+// Patches NAV data: when a split date is found, instead of adjusting NAV
+// we inject a qty multiplier event that simulate() will honour
+function getQtyMultipliers(code, data){
+  // returns array: [{idx, multiplier}] sorted by idx
+  const result=[];
+  for(const[key,mult] of splitMap.entries()){
+    const[kcode,...rest]=key.split('_');
+    if(kcode!==code) continue;
+    const ds=rest.join('_');
+    const idx=data.findIndex(d=>d.ds===ds);
+    if(idx>=0) result.push({idx,mult,ds});
+  }
+  return result.sort((a,b)=>a.idx-b.idx);
+}
+
+async function runWithSplits(){
+  // Re-simulate all cached funds with splitMap applied — no re-fetch needed
+  const p=window._lastP;
+  if(!p){alert('Run backtest first.');return;}
+  charts.forEach(c=>{try{c.destroy();}catch(e){}});charts=[];allR=[];actF=0;
+  for(const f of window._lastFetched||[]){
+    if(!f.ok){allR.push({code:f.code,label:f.label,error:f.error,ok:false});continue;}
+    const multipliers=getQtyMultipliers(f.code,f.data);
+    const res=simulate(f.data,p,multipliers);
+    allR.push({code:f.code,label:f.label,name:f.name,data:f.data,res,ok:true});
+  }
+  renderAll(p);
+}
+
+// ── XIRR — Newton-Raphson solver ──
+// cashflows: [{date: Date, amount: number}]  (buys negative, sells+finalMkt positive)
+function xirr(cashflows, guess=0.1){
+  if(!cashflows||cashflows.length<2) return null;
+  const t0=cashflows[0].date;
+  const days=cashflows.map(cf=>(cf.date-t0)/(1000*60*60*24));
+  const npv=r=>cashflows.reduce((s,cf,i)=>s+cf.amount/Math.pow(1+r,days[i]/365.25),0);
+  const dnpv=r=>cashflows.reduce((s,cf,i)=>s-days[i]/365.25*cf.amount/Math.pow(1+r,days[i]/365.25+1),0);
+  let r=guess;
+  for(let iter=0;iter<200;iter++){
+    const f=npv(r),df=dnpv(r);
+    if(Math.abs(df)<1e-12) break;
+    const rNew=r-f/df;
+    if(Math.abs(rNew-r)<1e-8){r=rNew;break;}
+    r=rNew;
+    if(r<=-1) r=-0.999; // guard
+  }
+  return isFinite(r)&&r>-1?r*100:null;
+}
+
+function buildPortfolioXIRR(valid){
+  // Merge all trades across all funds into one cashflow timeline
+  const cfs=[];
+  const today=new Date();
+  for(const f of valid){
+    for(const t of f.res.trades){
+      if(t.type==='SELL'){
+        cfs.push({date:t.date, amount:+t.amt});      // money IN
+      } else {
+        cfs.push({date:t.date, amount:-t.amt});       // money OUT
+      }
+    }
+    // Current market value = final positive cashflow (as if selling everything today)
+    if(f.res.qty>0.001){
+      cfs.push({date:today, amount:+f.res.mkt});
+    }
+  }
+  if(!cfs.length) return null;
+  cfs.sort((a,b)=>a.date-b.date);
+  return xirr(cfs);
+}
+
+function buildFundXIRR(f){
+  const cfs=[];
+  const today=new Date();
+  for(const t of f.res.trades){
+    if(t.type==='SELL') cfs.push({date:t.date,amount:+t.amt});
+    else cfs.push({date:t.date,amount:-t.amt});
+  }
+  if(f.res.qty>0.001) cfs.push({date:today,amount:+f.res.mkt});
+  if(!cfs.length) return null;
+  cfs.sort((a,b)=>a.date-b.date);
+  return xirr(cfs);
+}
+
+function renderAll(p){
+  const valid=allR.filter(f=>f.ok&&f.res.trades.length>0);
+  const noTrig=allR.filter(f=>f.ok&&!f.res.trades.length);
+  const failed=allR.filter(f=>!f.ok);
+  if(!valid.length){document.getElementById('main').innerHTML='<div style="padding:2rem;color:var(--red);">No trades triggered. Try lowering the ATH drawdown trigger.</div>';return;}
+  const tInv=valid.reduce((s,f)=>s+f.res.inv,0),tRet=valid.reduce((s,f)=>s+f.res.tot,0),tMkt=valid.reduce((s,f)=>s+f.res.mkt,0),tReal=valid.reduce((s,f)=>s+f.res.real,0),tMaxD=valid.reduce((s,f)=>s+f.res.maxD,0);
+  const portfolioXIRR=buildPortfolioXIRR(valid);
+  const xirrDisplay=portfolioXIRR!=null?fP(portfolioXIRR):'N/A';
+  const xirrColor=portfolioXIRR!=null&&portfolioXIRR>=0?'g':'r';
+  const rPct=tInv?tRet/tInv*100:0;
+  const tB=valid.reduce((s,f)=>s+f.res.buys.length,0),tS=valid.reduce((s,f)=>s+f.res.sells.length,0);
+  // compute per-fund XIRR
+  valid.forEach(f=>{f.xirr=buildFundXIRR(f);});
+
+  let skipHtml='';
+  if(noTrig.length||failed.length){
+    const rows=[
+      ...noTrig.map(f=>{const r=f.res,why=r.maxDrop<p.ath?`Max drawdown was only ${r.maxDrop.toFixed(1)}% — never hit your ${p.ath}% trigger`:`Has ${r.dataYrs} yrs of data but trigger never aligned`;return`<div class="skiprow"><span style="font-weight:600;color:var(--tx2)">${f.label}</span><span style="font-size:10px;color:var(--tx3)">${why}</span></div>`;}),
+      ...failed.map(f=>`<div class="skiprow"><span style="font-weight:600;color:var(--tx2)">${f.label}</span><span style="font-size:10px;color:var(--red)">Fetch error: ${f.error}</span></div>`)
+    ].join('');
+    skipHtml=`<div style="font-size:10px;font-weight:600;color:var(--tx3);margin-bottom:5px;letter-spacing:.06em;text-transform:uppercase;">${noTrig.length+failed.length} fund${noTrig.length+failed.length>1?'s':''} excluded — reasons</div><div class="skip">${rows}</div>`;
+  }
+
+  const kpis=`<div class="kgrid">
+    <div class="kcard g"><div class="klbl">Portfolio XIRR</div><div class="kval ${xirrColor}">${xirrDisplay}</div><div class="ksub">${valid.length} fund${valid.length>1?'s':''} · all cashflows combined</div></div>
+    <div class="kcard b"><div class="klbl">Total Deployed</div><div class="kval b">${fK(tInv)}</div><div class="ksub">Peak at once: ${fK(tMaxD)}</div></div>
+    <div class="kcard ${tRet>=0?'g':'r'}"><div class="klbl">Total P&L</div><div class="kval ${tRet>=0?'g':'r'}">${fK(tRet)}</div><div class="ksub">${fP(rPct)}</div></div>
+    <div class="kcard a"><div class="klbl">Mkt Value + Cash</div><div class="kval a">${fK(tMkt)}</div><div class="ksub">Realized cash: ${fK(tReal)}</div></div>
+    <div class="kcard p"><div class="klbl">Realized Profit</div><div class="kval p">${fK(tReal)}</div><div class="ksub">From ${tS} sell${tS!==1?'s':''}</div></div>
+    <div class="kcard n"><div class="klbl">Total Trades</div><div class="kval">${tB} / ${tS}</div><div class="ksub">Buys / Sells</div></div>
+  </div>`;
+
+  const tabs=valid.map((f,i)=>{const xi=f.xirr;const xiStr=xi!=null?fP(xi):'—';const col=xi==null?'':xi>=0?' g':' r';return`<div class="ftab ${i===0?'act':col.trim()||'r'}" id="ft${i}" onclick="sw(${i})">${f.label} <span style="font-size:9px;opacity:.8">${xiStr}</span></div>`;}).join('');
+  const allTxBtn=`<div class="ftab" id="ftAllTx" onclick="showAllTx()" style="margin-left:auto;border-color:var(--amber);color:var(--amber);">📋 All Transactions</div>`;
+  const details=valid.map((f,i)=>buildDetail(f,i)).join('');
+  // ── NEXT ORDER NOTES ──
+  const notesHtml = buildNextOrderNotes(valid, p);
+  // ── SPLIT DETECTION TABLE ──
+  const allFetched = allR.filter(f=>f.ok).map(f=>({ok:true,code:f.code,label:f.label,data:f.data}));
+  const splitEvents = detectSplits(allFetched);
+  const splitHtml = buildSplitTable(splitEvents);
+  document.getElementById('main').innerHTML=skipHtml+kpis+`<div style="font-size:9px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--tx3);margin-bottom:.6rem;">Fund Results</div><div class="ftabs" style="flex-wrap:wrap;align-items:center;">${tabs}${allTxBtn}</div><div id="fdAllTx" style="display:none;"></div><div id="fds">${details}</div>`+notesHtml+splitHtml;
+  valid.forEach((_,i)=>drawChart(i,valid[i]));
+  sw(0);
+}
+
+function buildNextOrderNotes(valid, p){
+  const rows = valid.map(f => {
+    const r = f.res;
+    const nav = r.finalNAV;
+    if(!nav) return null;
+
+    const holding = r.qty > 0.001;
+    const lastSellNav = r.sells.length ? r.sells[r.sells.length-1].nav : null;
+    const lastBuyNav  = r.buys.length  ? r.buys[r.buys.length-1].nav   : null;
+    const ath = Math.max(...f.data.map(d=>d.nav));
+
+    let buyEntry=null, sellEntry=null;
+
+    // ── BUY: only show if NAV > trigger price (not yet executed) ──
+    if(!holding){
+      const buyPrice = ath * (1 - p.ath/100);
+      // nav > buyPrice means trigger not yet hit → pending
+      if(nav > buyPrice){
+        const pctAway = (nav - buyPrice)/nav*100; // how far nav is above trigger
+        if(pctAway <= 15){  // only near/close
+          buyEntry = {
+            label: f.label, nav, buyPrice,
+            note: `Re-entry: ₹${fC(buyPrice)} (${p.ath}% below ATH ₹${fC(ath)})`,
+            pct: pctAway,
+            urgency: pctAway<=5?'hot':'warm'
+          };
+        }
+      }
+      // nav <= buyPrice → already executed, skip
+    } else {
+      const refNav = lastSellNav || lastBuyNav;
+      const triggerPct = lastSellNav ? p.ath : p.step;
+      if(refNav){
+        const buyPrice = refNav * (1 - triggerPct/100);
+        // nav > buyPrice → pending
+        if(nav > buyPrice){
+          const pctAway = (nav - buyPrice)/nav*100;
+          if(pctAway <= 15){
+            const type = lastSellNav
+              ? `Top-up ${p.topup}% (${p.ath}% below last sell ₹${fC(lastSellNav)})`
+              : `Avg-down (${p.step}% below last buy ₹${fC(lastBuyNav)})`;
+            buyEntry = {
+              label: f.label, nav, buyPrice,
+              note: `${type}: trigger ₹${fC(buyPrice)}`,
+              pct: pctAway,
+              urgency: pctAway<=5?'hot':'warm'
+            };
+          }
+        }
+        // nav <= buyPrice → already executed, skip
+      }
+    }
+
+    // ── SELL: only show if holding and NAV < sell price (not yet executed) ──
+    if(holding){
+      let sellPrice, note;
+      if(!lastSellNav){
+        sellPrice = r.avg * (1 + p.sp/100);
+        note = `First sell ${p.sf1}% at ₹${fC(sellPrice)} (+${p.sp}% from avg ₹${fC(r.avg)})`;
+      } else {
+        sellPrice = lastSellNav * (1 + p.ss/100);
+        note = `Trailing sell ${p.sf2}% at ₹${fC(sellPrice)} (+${p.ss}% from last sell ₹${fC(lastSellNav)})`;
+      }
+      // nav < sellPrice → pending (not yet triggered)
+      if(nav < sellPrice){
+        const pctAway = (sellPrice - nav)/nav*100; // how far nav is below trigger
+        if(pctAway <= 15){
+          sellEntry = {
+            label: f.label, nav, sellPrice,
+            note,
+            pct: pctAway,
+            urgency: pctAway<=5?'hot':'warm'
+          };
+        }
+      }
+      // nav >= sellPrice → already executed, skip
+    }
+
+    if(!buyEntry && !sellEntry) return null;
+    return {buyEntry, sellEntry};
+  }).filter(Boolean);
+
+  const buyEntries = rows.map(r=>r.buyEntry).filter(Boolean)
+    .sort((a,b)=>a.pct-b.pct); // closest first
+
+  const sellEntries = rows.map(r=>r.sellEntry).filter(Boolean)
+    .sort((a,b)=>a.pct-b.pct);
+
+  const rowHtml = (e, type) => {
+    const col = e.urgency==='hot'
+      ? (type==='buy'?'var(--green)':'var(--red)')
+      : 'var(--amber)';
+    const badge = e.urgency==='hot'?'🔴 CLOSE':'🟡 NEAR';
+    return `<div style="display:grid;grid-template-columns:72px 90px 1fr auto;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--bd);">
+      <div style="font-size:12px;font-weight:600;color:var(--tx)">${e.label}</div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--tx2)">NAV ₹${e.nav.toFixed(2)}</div>
+      <div style="font-size:10px;color:var(--tx2);">${e.note}</div>
+      <div style="font-size:9px;font-weight:700;color:${col};white-space:nowrap;">${badge} ${e.pct.toFixed(1)}%</div>
+    </div>`;
+  };
+
+  const buyHtml = buyEntries.length
+    ? buyEntries.map(e=>rowHtml(e,'buy')).join('')
+    : '<div style="padding:10px 12px;color:var(--tx3);font-size:11px;">No buy triggers within 15% range.</div>';
+
+  const sellHtml = sellEntries.length
+    ? sellEntries.map(e=>rowHtml(e,'sell')).join('')
+    : '<div style="padding:10px 12px;color:var(--tx3);font-size:11px;">No sell triggers within 15% range.</div>';
+
+  if(!buyEntries.length && !sellEntries.length) return `
+    <div style="margin-top:1.5rem;padding:12px;background:var(--bg2);border:1px solid var(--bd);border-radius:var(--r);font-size:11px;color:var(--tx3);text-align:center;">
+      No pending triggers within 15% — all are either already executed or too far away.
+    </div>`;
+
+  return `
+  <div style="margin-top:1.5rem;">
+    <div style="font-size:9px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--tx3);margin-bottom:.75rem;display:flex;align-items:center;gap:8px;">
+      Next Order Alerts
+      <span style="flex:1;height:1px;background:var(--bd);display:block;"></span>
+      <span style="font-size:9px;color:var(--tx3);letter-spacing:0;text-transform:none;">Only pending triggers within 15% · already-executed orders excluded</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div style="background:var(--bg2);border:1px solid var(--bd);border-radius:var(--r);overflow:hidden;">
+        <div style="padding:7px 12px;background:rgba(0,214,143,0.06);border-bottom:1px solid var(--bd);font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--green);">
+          🟢 Buy Triggers (${buyEntries.length})
+        </div>
+        ${buyHtml}
+      </div>
+      <div style="background:var(--bg2);border:1px solid var(--bd);border-radius:var(--r);overflow:hidden;">
+        <div style="padding:7px 12px;background:rgba(255,69,96,0.06);border-bottom:1px solid var(--bd);font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--red);">
+          🔴 Sell Triggers (${sellEntries.length})
+        </div>
+        ${sellHtml}
+      </div>
+    </div>
+    <div style="margin-top:5px;font-size:10px;color:var(--tx3);">
+      🔴 CLOSE = within 5% of trigger · 🟡 NEAR = within 15% · % shown = how far current NAV is from the trigger price
+    </div>
+  </div>`;
+}
+
+function sw(i){
+  actF=i;
+  document.getElementById('fdAllTx').style.display='none';
+  document.querySelectorAll('.fd').forEach((d,j)=>d.style.display=j===i?'block':'none');
+  const v=allR.filter(f=>f.ok&&f.res.trades.length>0);
+  document.querySelectorAll('.ftab').forEach((t,j)=>{if(!v[j])return;const xi=v[j].xirr;t.className='ftab'+(j===i?' act':xi==null?'':xi>=0?' g':' r');});
+  const allTxBtn=document.getElementById('ftAllTx');
+  if(allTxBtn) allTxBtn.className='ftab';
+  if(allTxBtn) allTxBtn.style.cssText='margin-left:auto;border-color:var(--amber);color:var(--amber);';
+}
+
+function showAllTx(){
+  // Hide all fund detail panels
+  document.querySelectorAll('.fd').forEach(d=>d.style.display='none');
+  // Deactivate fund tabs
+  const v=allR.filter(f=>f.ok&&f.res.trades.length>0);
+  document.querySelectorAll('.ftab').forEach((t,j)=>{if(!v[j])return;const xi=v[j].xirr;t.className='ftab'+(xi==null?'':xi>=0?' g':' r');});
+  const allTxBtn=document.getElementById('ftAllTx');
+  if(allTxBtn){allTxBtn.className='ftab act';allTxBtn.style.cssText='margin-left:auto;border-color:var(--amber);color:var(--amber);background:var(--abg);';}
+
+  // Gather all trades from all funds and sort newest first
+  const allTrades=[];
+  for(const f of v){
+    for(const t of f.res.trades){
+      allTrades.push({...t, fund: f.label});
+    }
+  }
+  allTrades.sort((a,b)=>b.date-a.date);
+
+  const rows=allTrades.map(t=>{
+    const cls=t.type==='SELL'?'s':t.type==='TOPUP'?'t':'b';
+    const lbl=t.type==='BUY1'?'ENTRY':t.type==='TOPUP'?'TOP-UP':t.type==='SELL'?'SELL':'AVG-DN';
+    const gain=t.gain!=null?(t.gain>=0?`<span style="color:var(--green)">+${fK(t.gain)}</span>`:`<span style="color:var(--red)">${fK(t.gain)}</span>`):'—';
+    return`<div class="trow" style="grid-template-columns:90px 72px 58px 72px 65px 75px 75px 1fr;">
+      <div class="dm">${fDS(t.ds)}</div>
+      <div style="font-family:'Outfit',sans-serif;font-size:11px;color:var(--tx);font-weight:600;">${t.fund}</div>
+      <div><span class="tag ${cls}">${lbl}</span></div>
+      <div>${fC(t.nav)}</div>
+      <div>${t.units.toFixed(3)}</div>
+      <div>${fK(t.amt)}</div>
+      <div>${gain}</div>
+      <div class="dm">${t.note}</div>
+    </div>`;
+  }).join('');
+
+  const panel=document.getElementById('fdAllTx');
+  panel.style.display='block';
+  panel.innerHTML=`
+    <div class="sectl">${allTrades.length} total transactions across ${v.length} funds — newest first</div>
+    <div class="tlog">
+      <div class="thead" style="grid-template-columns:90px 72px 58px 72px 65px 75px 75px 1fr;">
+        <div>Date</div><div>Fund</div><div>Action</div><div>Price</div><div>Units</div><div>Amount</div><div>Gain</div><div>Note</div>
+      </div>
+      <div class="tbody">${rows||'<div style="padding:1rem;text-align:center;color:var(--tx3);font-size:11px;">No trades</div>'}</div>
+    </div>`;
+}
+
+function buildDetail(f,i){
+  const r=f.res,netD=r.inv-r.real,unreal=r.mkt-netD,yrs=r.first?((r.last-r.first)/(365.25*24*3600*1000)).toFixed(1):'—';
+  const xi=f.xirr, xiStr=xi!=null?fP(xi):'N/A', xiColor=xi!=null&&xi>=0?'var(--green)':'var(--red)';
+  const deplR=r.buys.map((b,j)=>{const cum=r.buys.slice(0,j+1).reduce((s,x)=>s+x.amt,0);return`<tr><td class="nm">${fDS(b.ds)}</td><td class="nm">${b.type==='TOPUP'?'Top-up':'Level '+(j+1)}</td><td>${fC(b.nav)}</td><td>${fK(b.amt)}</td><td>${fK(cum)}</td><td>${fC(b.avg)}</td></tr>`;}).join('');
+  const tRows=r.trades.slice().reverse().map(t=>{const cls=t.type==='SELL'?'s':t.type==='TOPUP'?'t':'b',lbl=t.type==='BUY1'?'ENTRY':t.type==='TOPUP'?'TOP-UP':t.type==='SELL'?'SELL':'AVG-DN';return`<div class="trow"><div class="dm">${fDS(t.ds)}</div><div><span class="tag ${cls}">${lbl}</span></div><div>${fC(t.nav)}</div><div>${t.units.toFixed(3)}</div><div>${fK(t.amt)}</div><div>${fC(t.avg)}</div><div class="dm">${t.note}</div></div>`;}).join('');
+  return`<div class="fd" id="fd${i}">
+    <div class="note">Data: ${fDS(r.firstDS)} → ${fDS(r.lastDS)} (${r.dataYrs} yrs available) · Holding period: ${yrs} yrs · Max ATH drawdown seen: ${r.maxDrop.toFixed(1)}%</div>
+    <div class="mgrid">
+      <div class="mc"><div class="ml">XIRR</div><div class="mv" style="color:${xiColor}">${xiStr}</div></div>
+      <div class="mc"><div class="ml">Invested</div><div class="mv" style="color:var(--blue)">${fK(r.inv)}</div></div>
+      <div class="mc"><div class="ml">Mkt Value</div><div class="mv" style="color:var(--amber)">${fK(r.mkt)}</div></div>
+      <div class="mc"><div class="ml">Unrealized</div><div class="mv" style="color:${unreal>=0?'var(--green)':'var(--red)'}">${fK(unreal)}</div></div>
+      <div class="mc"><div class="ml">Realized</div><div class="mv" style="color:var(--purple)">${fK(r.real)}</div></div>
+      <div class="mc"><div class="ml">Total Return</div><div class="mv" style="color:${r.pct>=0?'var(--green)':'var(--red)'}">${fP(r.pct)}</div></div>
+      <div class="mc"><div class="ml">Avg Buy Price</div><div class="mv">${r.avg>0?fC(r.avg):'—'}</div></div>
+      <div class="mc"><div class="ml">Current NAV</div><div class="mv">${fC(r.finalNAV)}</div></div>
+    </div>
+    <div class="sectl">NAV chart · ▲ buy · ◆ sell</div>
+    <div class="chwrap"><div style="position:relative;width:100%;height:160px;"><canvas id="ch${i}" role="img" aria-label="NAV chart with buy/sell signals for ${f.label}">Historical NAV chart for ${f.label}</canvas></div></div>
+    <div class="sectl">Capital deployment ladder</div>
+    <div style="overflow-x:auto;margin-bottom:1rem;border:1px solid var(--bd);border-radius:var(--r);">
+      <table class="dtbl"><thead><tr><th>Date</th><th>Level</th><th>Buy Price</th><th>Amount</th><th>Cumulative</th><th>Avg Price</th></tr></thead>
+      <tbody>${deplR||'<tr><td colspan="6" style="text-align:center;color:var(--tx3)">No buys triggered</td></tr>'}</tbody></table>
+    </div>
+    <div class="sectl">Full trade log — ${r.trades.length} transactions (newest first)</div>
+    <div class="tlog">
+      <div class="thead"><div>Date</div><div>Action</div><div>Price</div><div>Units</div><div>Amount</div><div>Avg Cost</div><div>Note</div></div>
+      <div class="tbody">${tRows||'<div style="padding:1rem;text-align:center;color:var(--tx3);font-size:11px;">No trades</div>'}</div>
+    </div>
+  </div>`;
+}
+
+function drawChart(i,f){
+  setTimeout(()=>{
+    const canvas=document.getElementById('ch'+i);if(!canvas)return;
+    const r=f.res,stride=Math.max(1,Math.floor(f.data.length/200));
+    const labels=f.data.filter((_,j)=>j%stride===0).map(d=>fD(d.date));
+    const navs=f.data.filter((_,j)=>j%stride===0).map(d=>d.nav);
+    const bPts=r.buys.map(b=>({x:fD(b.date),y:b.nav}));
+    const sPts=r.sells.map(s=>({x:fD(s.date),y:s.nav}));
+    try{
+      const c=new Chart(canvas,{
+        data:{labels,datasets:[
+          {type:'line',label:'NAV',data:navs,borderColor:'#3b82f6',borderWidth:1.5,pointRadius:0,fill:false,tension:.2,order:3},
+          {type:'scatter',label:'Buy',data:bPts,backgroundColor:'#22c55e',pointRadius:6,pointStyle:'triangle',order:1},
+          {type:'scatter',label:'Sell',data:sPts,backgroundColor:'#ef4444',pointRadius:6,pointStyle:'rectRot',order:2}
+        ]},
+        options:{responsive:true,maintainAspectRatio:false,
+          plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': ₹'+ctx.parsed.y.toFixed(2)}}},
+          scales:{
+            x:{ticks:{color:'#555',font:{size:9},maxTicksLimit:8,autoSkip:true},grid:{color:'rgba(255,255,255,.04)'}},
+            y:{ticks:{color:'#555',font:{size:9},callback:v=>'₹'+v.toFixed(0)},grid:{color:'rgba(255,255,255,.04)'}}
+          }
+        }
+      });
+      charts.push(c);
+    }catch(e){}
+  },120);
+}
+</script>
+
+<script src="/assets/js/consultation-popup.js" defer></script>
+<script src="/assets/js/tool-navigation.js" defer></script>
+</body>
+</html>

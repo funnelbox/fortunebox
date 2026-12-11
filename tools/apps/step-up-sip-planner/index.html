@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Step-Up SIP Planner | Fortune Box</title>
+<meta name="description" content="Model a step-up SIP that compounds into a corpus, then funds a yearly goal like school fees — see what's left in the bank, after tax, when your child turns 21.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Oswald:wght@400;500;600&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+  :root{
+    --bg:#0B0A08;
+    --surface:#15120D;
+    --surface2:#1D1811;
+    --border:#3A2F1C;
+    --border-soft:#2A2318;
+    --text:#F3EEE1;
+    --text-muted:#A79A80;
+    --text-faint:#6E6350;
+    --gold:#C9A84C;
+    --gold-bright:#E7C875;
+    --gold-dim:#8A6F2C;
+    --red:#C1584A;
+    --red-bg:rgba(193,88,74,.12);
+    color-scheme: dark;
+  }
+
+  *{ box-sizing:border-box; }
+  html, body{ margin:0; }
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'DM Sans',system-ui,sans-serif;
+    padding-inline:16px;
+    padding-block: 22px 30px;
+  }
+
+  .page{ max-width:1080px; margin:0 auto; }
+
+  /* ---------- Header ---------- */
+  .brand-strip{
+    display:flex; align-items:baseline; justify-content:space-between; gap:12px;
+    font-family:'Oswald',sans-serif; letter-spacing:.14em; text-transform:uppercase;
+    font-size:12px; color:var(--gold); flex-wrap:wrap;
+  }
+  .brand-strip b{ color:var(--gold-bright); font-weight:600; }
+  .brand-strip a{ color:inherit; text-decoration:none; }
+  .brand-strip a:hover{ color:var(--gold-bright); }
+  .gold-rule{ height:1px; background:linear-gradient(90deg,var(--gold) 0%, var(--gold-dim) 55%, transparent 100%); margin:9px 0 16px; }
+
+  .head-row{ display:flex; align-items:flex-end; justify-content:space-between; gap:18px; flex-wrap:wrap; margin-bottom:18px; }
+  h1{
+    font-family:'Playfair Display',serif; font-weight:700;
+    font-size:clamp(25px,3.6vw,32px); line-height:1.05; margin:0 0 5px;
+    color:var(--text);
+  }
+  .subtitle{
+    font-family:'DM Sans',sans-serif; color:var(--text-muted); font-size:14px; margin:0; max-width:54ch;
+  }
+  .age-chip{
+    display:flex; align-items:center; gap:10px; background:var(--surface); border:1px solid var(--border-soft);
+    border-radius:9px; padding:10px 15px; white-space:nowrap;
+  }
+  .age-chip label{ font-family:'Oswald',sans-serif; text-transform:uppercase; letter-spacing:.08em; font-size:11px; color:var(--text-faint); }
+  .age-chip .control-value{ font-size:15px; }
+  .age-chip input[type=range]{ width:100px; }
+
+  /* ---------- Layout ---------- */
+  .inputs-row{ display:grid; grid-template-columns: 1fr; gap:16px; margin-bottom:20px; }
+  @media (min-width:720px){
+    .inputs-row{ grid-template-columns: 1fr 1fr; }
+  }
+  .section-block{ display:flex; flex-direction:column; }
+  .result-block{ margin-bottom:20px; }
+
+  .section-label{
+    font-family:'Oswald',sans-serif; text-transform:uppercase; letter-spacing:.14em;
+    font-size:12px; color:var(--gold); display:flex; align-items:center; gap:8px; margin-bottom:10px;
+  }
+  .section-label::after{ content:''; flex:1; height:1px; background:var(--border-soft); }
+
+  .card{
+    background:var(--surface); border:1px solid var(--border-soft); border-radius:10px;
+    padding:16px 17px;
+  }
+  .card + .card{ margin-top:12px; }
+
+  /* ---------- Slider control (compact single row) ---------- */
+  .control{ margin-bottom:13px; }
+  .control:last-child{ margin-bottom:0; }
+  .control-head{
+    display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:5px;
+  }
+  .control-label{ font-size:13.5px; color:var(--text-muted); font-weight:500; }
+  .control-value{
+    font-family:'JetBrains Mono',monospace; font-variant-numeric:tabular-nums;
+    font-size:14.5px; color:var(--gold-bright); font-weight:700; white-space:nowrap;
+  }
+  input[type="range"]{
+    -webkit-appearance:none; appearance:none; width:100%; height:4px;
+    background:var(--border); border-radius:3px; outline:none; margin:0; display:block;
+  }
+  input[type="range"]::-webkit-slider-runnable-track{ height:4px; border-radius:3px; background:transparent; }
+  input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:18px; height:18px; border-radius:50%;
+    background:var(--gold-bright); border:2px solid var(--bg);
+    box-shadow:0 0 0 1px var(--gold-dim); cursor:pointer; margin-top:-7px;
+  }
+  input[type="range"]::-moz-range-track{ height:4px; border-radius:3px; background:var(--border); }
+  input[type="range"]::-moz-range-thumb{
+    width:17px; height:17px; border-radius:50%; background:var(--gold-bright);
+    border:2px solid var(--bg); box-shadow:0 0 0 1px var(--gold-dim); cursor:pointer;
+  }
+
+  .divider-note{ font-size:12px; color:var(--text-faint); margin:2px 0 8px; line-height:1.4; }
+
+  /* ---------- Stat rows / grids ---------- */
+  .stat-row{
+    display:flex; justify-content:space-between; align-items:baseline;
+    padding:8px 0; border-bottom:1px solid var(--border-soft); gap:10px;
+  }
+  .stat-row:last-child{ border-bottom:none; padding-bottom:0; }
+  .stat-row:first-child{ padding-top:0; }
+  .stat-row .k{ font-size:12.5px; color:var(--text-muted); }
+  .stat-row .v{
+    font-family:'JetBrains Mono',monospace; font-variant-numeric:tabular-nums;
+    font-size:14px; color:var(--gold-bright); font-weight:700; text-align:right;
+  }
+
+  .stat-grid{
+    display:grid; grid-template-columns:repeat(5,1fr); gap:1px;
+    background:var(--border-soft); border:1px solid var(--border-soft); border-radius:10px;
+    overflow:hidden;
+  }
+  .stat-tile{ background:var(--surface); padding:14px 15px; }
+  .stat-tile .k{
+    font-family:'Oswald',sans-serif; text-transform:uppercase; letter-spacing:.06em;
+    font-size:10.5px; color:var(--text-faint); display:block; margin-bottom:5px;
+  }
+  .stat-tile .v{
+    font-family:'JetBrains Mono',monospace; font-variant-numeric:tabular-nums;
+    font-size:16px; color:var(--text); font-weight:700;
+  }
+  @media (max-width:760px){ .stat-grid{ grid-template-columns:repeat(3,1fr); } }
+  @media (max-width:460px){ .stat-grid{ grid-template-columns:repeat(2,1fr); } }
+
+  /* ---------- Chart ---------- */
+  .chart-wrap{ position:relative; }
+  svg.chart{ width:100%; height:auto; display:block; overflow:visible; }
+  .axis-label{ font-family:'JetBrains Mono',monospace; font-size:10.5px; fill:var(--text-faint); }
+  .phase-label{ font-family:'Oswald',sans-serif; font-size:10.5px; letter-spacing:.05em; text-transform:uppercase; fill:var(--text-faint); }
+  .value-label{ font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:700; fill:var(--gold-bright); }
+  .tooltip{
+    position:absolute; pointer-events:none; background:var(--surface2); border:1px solid var(--gold-dim);
+    border-radius:7px; padding:7px 11px; font-family:'JetBrains Mono',monospace; font-size:12.5px;
+    color:var(--text); white-space:nowrap; transform:translate(-50%,-115%); opacity:0; transition:opacity .1s;
+    z-index:5; box-shadow:0 6px 18px rgba(0,0,0,.4);
+  }
+  .tooltip .yr{ color:var(--text-faint); font-size:10.5px; display:block; margin-bottom:2px; }
+  .tooltip .amt{ color:var(--gold-bright); font-weight:700; }
+
+  /* ---------- Verdict ---------- */
+  .verdict{
+    border:1px solid var(--gold-dim); border-radius:10px;
+    background:linear-gradient(180deg, rgba(201,168,76,.10), rgba(201,168,76,.03));
+    padding:22px 24px; display:flex; align-items:center; justify-content:center;
+    gap:28px; flex-wrap:wrap; text-align:center;
+  }
+  .verdict .eyebrow{
+    font-family:'Oswald',sans-serif; text-transform:uppercase; letter-spacing:.12em;
+    font-size:11.5px; color:var(--gold); margin-bottom:7px;
+  }
+  .verdict .amount{
+    font-family:'Playfair Display',serif; font-weight:700; font-size:clamp(34px,6vw,46px);
+    color:var(--gold-bright); line-height:1; margin-bottom:5px;
+    font-variant-numeric:tabular-nums;
+  }
+  .verdict .amount-full{
+    font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--text-muted); margin-bottom:4px;
+  }
+  .verdict .caption{ font-size:12.5px; color:var(--text-faint); margin:4px 0 0; }
+
+  .warning{
+    margin-top:10px; border:1px solid var(--red); background:var(--red-bg); border-radius:8px;
+    padding:10px 13px; font-size:13px; color:#E3A79C; display:flex; gap:8px; align-items:flex-start; text-align:left;
+  }
+  .warning b{ color:#F0BDB3; }
+
+  /* ---------- CTA / footer ---------- */
+  .cta{
+    text-align:center; margin-top:20px; padding:34px 24px;
+    border:1px solid var(--gold-dim); border-radius:12px; background:var(--bg);
+  }
+  .cta-head{
+    font-family:'Playfair Display',serif; font-weight:700; color:var(--text);
+    font-size:clamp(20px,3vw,26px); line-height:1.2; margin:0 0 10px;
+  }
+  .cta-text{
+    font-size:13.5px; color:var(--text-muted); max-width:52ch; margin:0 auto 22px; line-height:1.55;
+  }
+  .cta-btn{
+    display:inline-block; background:var(--gold); color:#1A1508; font-weight:700;
+    font-family:'Oswald',sans-serif; letter-spacing:.06em; text-transform:uppercase; font-size:12.5px;
+    padding:13px 26px; border-radius:7px; text-decoration:none; white-space:nowrap;
+  }
+  .cta-btn:hover{ background:var(--gold-bright); }
+
+  footer{ margin-top:16px; }
+  .disclaimer{
+    font-size:11px; line-height:1.55; color:var(--text-faint); border-top:1px solid var(--border-soft);
+    padding-top:13px;
+  }
+  .footer-links{ margin-top:10px; text-align:center; }
+  .footer-links a{ color:var(--text-faint); font-size:11px; text-decoration:none; border-bottom:1px solid var(--border-soft); }
+  .footer-links a:hover{ color:var(--gold-bright); border-color:var(--gold-dim); }
+  .copyright{
+    font-family:'Oswald',sans-serif; letter-spacing:.1em; text-transform:uppercase;
+    font-size:11px; color:var(--text-faint); margin-top:10px; text-align:center;
+  }
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/assets/img/favicon-192.png">
+<link rel="canonical" href="https://fortunebox.in/tools/apps/step-up-sip-planner/">
+<link rel="stylesheet" href="/assets/css/tool-navigation.css">
+</head>
+<body>
+<div class="page">
+
+  <div class="brand-strip">
+    <span><b>Fortune Box</b> · where money meets intelligence</span>
+    <span>Mathematical Proof</span>
+  </div>
+  <div class="gold-rule"></div>
+
+  <div class="head-row">
+    <div>
+      <h1>Step-Up SIP Planner</h1>
+      <p class="subtitle">5 years of step-up SIP, compounding beyond it, funding school fees every year until your child turns 21. Every slider recalculates live.</p>
+    </div>
+    <div class="age-chip">
+      <label>Child's current age</label>
+      <input type="range" id="age" min="0" max="17" step="1" value="5" style="width:80px">
+      <span class="control-value"><span id="v-age">5</span>y</span>
+    </div>
+  </div>
+
+  <!-- PHASE 1 + PHASE 2 SIDE BY SIDE -->
+  <div class="inputs-row">
+    <div class="section-block">
+      <div class="section-label">Phase 1 — Build (Yrs 1–5)</div>
+      <div class="card">
+        <div class="control">
+          <div class="control-head"><span class="control-label">Monthly SIP, Yr 1</span><span class="control-value">₹<span id="v-sip">30,000</span></span></div>
+          <input type="range" id="sip" min="5000" max="100000" step="1000" value="30000">
+        </div>
+        <div class="control">
+          <div class="control-head"><span class="control-label">Annual step-up</span><span class="control-value"><span id="v-stepup">10</span>%</span></div>
+          <input type="range" id="stepup" min="0" max="25" step="1" value="10">
+        </div>
+        <div class="control">
+          <div class="control-head"><span class="control-label">SIP duration</span><span class="control-value"><span id="v-sipyears">5</span> yrs</span></div>
+          <input type="range" id="sipyears" min="3" max="10" step="1" value="5">
+        </div>
+        <div class="control">
+          <div class="control-head"><span class="control-label">Expected CAGR</span><span class="control-value"><span id="v-cagr">14.0</span>%</span></div>
+          <input type="range" id="cagr" min="8" max="20" step="0.5" value="14">
+        </div>
+        <div class="stat-row" style="margin-top:2px">
+          <span class="k">Corpus created after <span id="p1-yrs-label">5</span> years</span>
+          <span class="v" id="s-c5">—</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-block">
+      <div class="section-label">Phase 2 — Withdraw (Yr 6+)</div>
+      <div class="card">
+        <div class="control">
+          <div class="control-head"><span class="control-label">Annual school fee, today</span><span class="control-value">₹<span id="v-fee">2,00,000</span></span></div>
+          <input type="range" id="fee" min="50000" max="1000000" step="10000" value="200000">
+        </div>
+        <div class="control">
+          <div class="control-head"><span class="control-label">Fee inflation</span><span class="control-value"><span id="v-inflation">7.0</span>%</span></div>
+          <input type="range" id="inflation" min="3" max="12" step="0.5" value="7">
+        </div>
+        <div class="control">
+          <div class="control-head"><span class="control-label">LTCG tax on gains</span><span class="control-value"><span id="v-tax">12.5</span>%</span></div>
+          <input type="range" id="tax" min="0" max="20" step="0.5" value="12.5">
+        </div>
+        <div class="stat-row" style="margin-top:2px">
+          <span class="k">Years of fee payments <span style="color:var(--text-faint)">(till child turns 21)</span></span>
+          <span class="v" id="v-feeyears">15 yrs</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULT -->
+  <div class="result-block">
+    <div class="section-label">Result</div>
+    <div class="verdict">
+      <div>
+        <div class="eyebrow">Left in the Bank, After Tax</div>
+        <div class="amount" id="verdict-amount">₹0</div>
+        <div class="amount-full" id="verdict-full">₹0</div>
+      </div>
+      <p class="caption">when your child turns <b id="verdict-age" style="color:var(--gold-bright)">21</b>, after <span id="verdict-years">20</span> yrs</p>
+    </div>
+    <div id="exhaust-warning" style="display:none" class="warning">
+      <span>⚠</span><span><b>Corpus runs out early</b> — depleted before all fee years are paid. Raise the SIP, step-up or CAGR, or trim the fee assumptions.</span>
+    </div>
+    <div id="noyears-warning" style="display:none" class="warning">
+      <span>⚠</span><span><b>No fee-paying years left</b> — with this age and SIP duration, the child already turns 21 before the SIP phase ends. Lower the SIP duration or the child's age.</span>
+    </div>
+  </div>
+
+  <!-- CHART -->
+  <div class="result-block">
+    <div class="section-label">Corpus Over Time</div>
+    <div class="card" style="padding:16px 18px 10px">
+      <div class="chart-wrap">
+        <svg class="chart" id="chart" viewBox="0 0 960 240" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="tooltip" id="tooltip"><span class="yr" id="tt-yr"></span><span class="amt" id="tt-amt"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NUMBERS -->
+  <div class="result-block">
+    <div class="section-label">The Numbers</div>
+    <div class="stat-grid">
+      <div class="stat-tile"><span class="k">Total invested</span><span class="v" id="s-invested">—</span></div>
+      <div class="stat-tile"><span class="k">Total fees paid</span><span class="v" id="g-fees">—</span></div>
+      <div class="stat-tile"><span class="k">Final corpus, pre-tax</span><span class="v" id="g-precorpus">—</span></div>
+      <div class="stat-tile"><span class="k">Est. LTCG tax</span><span class="v" id="g-tax">—</span></div>
+      <div class="stat-tile"><span class="k">Total years planned</span><span class="v" id="g-years">—</span></div>
+    </div>
+  </div>
+
+  <div class="cta">
+    <p class="cta-head">Want this mapped to your child's actual goals?</p>
+    <p class="cta-text">Book a one-on-one portfolio consultation with Fortune Box — goal-based planning, fund selection guidance, and a year-by-year roadmap.</p>
+    <a class="cta-btn" href="https://fortunebox.zohobookings.in/279002000000035054" target="_blank" rel="noopener">Book a Consultation</a>
+  </div>
+
+  <footer>
+    <p class="disclaimer">
+      Illustrative only — not investment advice. Assumes constant CAGR, which real mutual fund returns never deliver; actual returns are market-linked and not guaranteed. LTCG tax shown at a flat rate on estimated gains over the ₹1,25,000 exemption and ignores withdrawal-wise cost basis, indexation and rule changes — a simplification for planning intuition, not a tax computation. Fortune Box is an AMFI-registered Mutual Fund Distributor, ARN-296038, and shares insights/guidance, not personalised advice. Please consult a qualified advisor before investing.
+    </p>
+    <div class="footer-links"><a href="/tools/step-up-sip-planner-how-to-use.html">How to use this tool →</a></div>
+    <div class="copyright">© Fortune Box · @fortunebox.in</div>
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const inputs = ['age','sip','stepup','sipyears','cagr','fee','inflation','tax'].map($);
+  const MAX_CHILD_AGE = 21;
+
+  function fmtFull(n){
+    n = Math.round(n);
+    const neg = n < 0; n = Math.abs(n);
+    const s = n.toString();
+    let last3 = s.slice(-3), rest = s.slice(0,-3);
+    if(rest !== '') last3 = ',' + last3;
+    const formatted = rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + last3;
+    return (neg? '-₹' : '₹') + (rest === '' ? n.toString() : formatted);
+  }
+  function fmtCompact(n){
+    const neg = n < 0; n = Math.abs(n);
+    let out;
+    if(n >= 1e7) out = (n/1e7).toFixed(2).replace(/\.00$/,'') + ' Cr';
+    else if(n >= 1e5) out = (n/1e5).toFixed(2).replace(/\.00$/,'') + ' L';
+    else if(n >= 1e3) out = (n/1e3).toFixed(1).replace(/\.0$/,'') + 'k';
+    else out = Math.round(n).toString();
+    return (neg?'-₹':'₹') + out;
+  }
+  function fmtPlain(n){
+    n = Math.round(n);
+    const s = n.toString();
+    let last3 = s.slice(-3), rest = s.slice(0,-3);
+    if(rest !== '') last3 = ',' + last3;
+    const formatted = rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + last3;
+    return rest === '' ? n.toString() : formatted;
+  }
+
+  function simulate(p){
+    const feeyears = Math.max(MAX_CHILD_AGE - p.age - p.sipyears, 0);
+
+    const monthlyRate = Math.pow(1 + p.cagr/100, 1/12) - 1;
+    let corpus = 0, invested = 0;
+    const points = [{year:0, corpus:0}];
+    for(let y=1; y<=p.sipyears; y++){
+      const sip = p.sip * Math.pow(1 + p.stepup/100, y-1);
+      for(let m=0; m<12; m++){
+        corpus = (corpus + sip) * (1 + monthlyRate);
+        invested += sip;
+      }
+      points.push({year:y, corpus});
+    }
+    const corpusAtC5 = corpus;
+    let fee = p.fee, totalFees = 0, exhaustedYear = null;
+    for(let k=1; k<=feeyears; k++){
+      corpus = corpus * (1 + p.cagr/100);
+      fee = k===1 ? p.fee : fee * (1 + p.inflation/100);
+      corpus -= fee;
+      totalFees += fee;
+      if(corpus < 0 && exhaustedYear === null) exhaustedYear = p.sipyears + k;
+      points.push({year: p.sipyears + k, corpus: Math.max(corpus,0), raw: corpus});
+    }
+    const finalCorpus = Math.max(corpus, 0);
+    const gain = Math.max(finalCorpus - invested, 0);
+    const taxableGain = Math.max(gain - 125000, 0);
+    const tax = taxableGain * (p.tax/100);
+    const afterTax = Math.max(finalCorpus - tax, 0);
+    return { points, corpusAtC5, invested, totalFees, finalCorpus, tax, afterTax, exhaustedYear, feeyears };
+  }
+
+  function drawChart(points, sipYears){
+    const svg = $('chart');
+    const W = 960, H = 240;
+    const padL = 56, padR = 16, padT = 24, padB = 26;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const maxYear = points[points.length-1].year;
+    const maxVal = Math.max(...points.map(pt => pt.corpus), 1) * 1.2;
+
+    const xOf = yr => padL + (yr / maxYear) * plotW;
+    const yOf = v => padT + plotH - (v / maxVal) * plotH;
+
+    const svgns = 'http://www.w3.org/2000/svg';
+    while(svg.firstChild) svg.removeChild(svg.firstChild);
+
+    function el(tag, attrs){
+      const e = document.createElementNS(svgns, tag);
+      for(const k in attrs) e.setAttribute(k, attrs[k]);
+      return e;
+    }
+
+    const gridSteps = 3;
+    for(let i=0; i<=gridSteps; i++){
+      const val = (maxVal/gridSteps) * i;
+      const y = yOf(val);
+      svg.appendChild(el('line', {x1:padL, x2:W-padR, y1:y, y2:y, stroke:'var(--border-soft)', 'stroke-width':1}));
+      const t = el('text', {x:padL-6, y:y+3, class:'axis-label', 'text-anchor':'end'});
+      t.textContent = fmtCompact(val);
+      svg.appendChild(t);
+    }
+
+    const xDiv = xOf(sipYears);
+    svg.appendChild(el('line', {x1:xDiv, x2:xDiv, y1:padT, y2:H-padB, stroke:'var(--gold-dim)', 'stroke-width':1, 'stroke-dasharray':'3,4'}));
+    const pl = el('text', {x:xDiv+4, y:padT-4, class:'phase-label'});
+    pl.textContent = 'SIP ends';
+    svg.appendChild(pl);
+
+    [0, sipYears, maxYear].forEach(yr => {
+      const t = el('text', {x:xOf(yr), y:H-padB+14, class:'axis-label', 'text-anchor': yr===0?'start':(yr===maxYear?'end':'middle')});
+      t.textContent = 'Yr ' + yr;
+      svg.appendChild(t);
+    });
+
+    let d = `M ${xOf(points[0].year)} ${yOf(points[0].corpus)}`;
+    points.forEach(pt => { d += ` L ${xOf(pt.year)} ${yOf(pt.corpus)}`; });
+    const areaD = d + ` L ${xOf(points[points.length-1].year)} ${H-padB} L ${xOf(points[0].year)} ${H-padB} Z`;
+
+    const grad = el('linearGradient', {id:'g1', x1:'0', y1:'0', x2:'0', y2:'1'});
+    grad.appendChild(el('stop', {offset:'0%', 'stop-color':'var(--gold)', 'stop-opacity':'0.35'}));
+    grad.appendChild(el('stop', {offset:'100%', 'stop-color':'var(--gold)', 'stop-opacity':'0'}));
+    const defs = el('defs', {});
+    defs.appendChild(grad);
+    svg.appendChild(defs);
+
+    svg.appendChild(el('path', {d: areaD, fill:'url(#g1)', stroke:'none'}));
+    svg.appendChild(el('path', {d, fill:'none', stroke:'var(--gold-bright)', 'stroke-width':2, 'stroke-linejoin':'round'}));
+
+    const last = points[points.length-1];
+    svg.appendChild(el('circle', {cx:xOf(last.year), cy:yOf(last.corpus), r:3.5, fill:'var(--gold-bright)', stroke:'var(--bg)', 'stroke-width':2}));
+    const lbl = el('text', {x:xOf(last.year), y:yOf(last.corpus)-9, class:'value-label', 'text-anchor':'end'});
+    lbl.textContent = fmtCompact(last.corpus);
+    svg.appendChild(lbl);
+
+    const hoverLine = el('line', {x1:0, x2:0, y1:padT, y2:H-padB, stroke:'var(--text-faint)', 'stroke-width':1, opacity:0});
+    const hoverDot = el('circle', {r:4, fill:'var(--gold-bright)', stroke:'var(--bg)', 'stroke-width':2, opacity:0});
+    svg.appendChild(hoverLine);
+    svg.appendChild(hoverDot);
+
+    const rect = el('rect', {x:padL, y:padT, width:plotW, height:plotH, fill:'transparent'});
+    svg.appendChild(rect);
+
+    const tooltip = $('tooltip'), ttYr = $('tt-yr'), ttAmt = $('tt-amt');
+
+    function handleMove(evt){
+      const box = svg.getBoundingClientRect();
+      const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+      const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+      const xFrac = (clientX - box.left) / box.width;
+      const svgX = xFrac * W;
+      const yr = Math.round(((svgX - padL) / plotW) * maxYear);
+      const clampedYr = Math.max(0, Math.min(maxYear, yr));
+      const pt = points.reduce((a,b) => Math.abs(b.year-clampedYr) < Math.abs(a.year-clampedYr) ? b : a);
+      hoverLine.setAttribute('x1', xOf(pt.year)); hoverLine.setAttribute('x2', xOf(pt.year)); hoverLine.setAttribute('opacity', 1);
+      hoverDot.setAttribute('cx', xOf(pt.year)); hoverDot.setAttribute('cy', yOf(pt.corpus)); hoverDot.setAttribute('opacity', 1);
+      ttYr.textContent = 'Year ' + pt.year;
+      ttAmt.textContent = fmtFull(pt.corpus);
+      const px = (clientX - box.left);
+      const py = (clientY - box.top);
+      tooltip.style.left = px + 'px';
+      tooltip.style.top = py + 'px';
+      tooltip.style.opacity = 1;
+    }
+    function handleLeave(){
+      hoverLine.setAttribute('opacity', 0);
+      hoverDot.setAttribute('opacity', 0);
+      tooltip.style.opacity = 0;
+    }
+    rect.addEventListener('mousemove', handleMove);
+    rect.addEventListener('mouseleave', handleLeave);
+    rect.addEventListener('touchmove', function(e){ handleMove(e); e.preventDefault(); }, {passive:false});
+    rect.addEventListener('touchend', handleLeave);
+  }
+
+  function update(){
+    const p = {
+      age: +$('age').value,
+      sip: +$('sip').value,
+      stepup: +$('stepup').value,
+      sipyears: +$('sipyears').value,
+      cagr: +$('cagr').value,
+      fee: +$('fee').value,
+      inflation: +$('inflation').value,
+      tax: +$('tax').value,
+    };
+
+    $('v-age').textContent = p.age;
+    $('v-sip').textContent = fmtPlain(p.sip);
+    $('v-stepup').textContent = p.stepup;
+    $('v-sipyears').textContent = p.sipyears;
+    $('p1-yrs-label').textContent = p.sipyears;
+    $('v-cagr').textContent = p.cagr.toFixed(1);
+    $('v-fee').textContent = fmtPlain(p.fee);
+    $('v-inflation').textContent = p.inflation.toFixed(1);
+    $('v-tax').textContent = p.tax.toFixed(1);
+
+    const r = simulate(p);
+
+    $('v-feeyears').textContent = r.feeyears + ' yrs';
+    $('s-invested').textContent = fmtFull(r.invested);
+    $('s-c5').textContent = fmtFull(r.corpusAtC5);
+
+    $('verdict-amount').textContent = fmtCompact(r.afterTax);
+    $('verdict-full').textContent = fmtFull(r.afterTax);
+    $('verdict-age').textContent = p.age + p.sipyears + r.feeyears;
+    $('verdict-years').textContent = p.sipyears + r.feeyears;
+
+    $('g-precorpus').textContent = fmtCompact(r.finalCorpus);
+    $('g-fees').textContent = fmtCompact(r.totalFees);
+    $('g-tax').textContent = fmtCompact(r.tax);
+    $('g-years').textContent = (p.sipyears + r.feeyears) + ' yrs';
+
+    $('exhaust-warning').style.display = r.exhaustedYear ? 'flex' : 'none';
+    $('noyears-warning').style.display = r.feeyears <= 0 ? 'flex' : 'none';
+
+    drawChart(r.points, p.sipyears);
+  }
+
+  inputs.forEach(inp => inp.addEventListener('input', update));
+  window.addEventListener('resize', () => update());
+  update();
+})();
+</script>
+<script src="/assets/js/consultation-popup.js" defer></script>
+<script src="/assets/js/tool-navigation.js" defer></script>
+</body>
+</html>

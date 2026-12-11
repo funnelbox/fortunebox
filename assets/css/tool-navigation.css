@@ -1,0 +1,43 @@
+.fb-how-to-use {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 9998;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 10px 16px;
+  border: 1px solid var(--gold, #c9a84c);
+  border-radius: 9999px;
+  background: var(--paper, var(--bg, #0b0a07));
+  color: var(--gold-deep, var(--gold, #c9a84c));
+  font-family: var(--body, Arial, sans-serif);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.fb-how-to-use:hover {
+  background: var(--gold, #c9a84c);
+  color: var(--paper, #0b0a07);
+  transform: translateY(-2px);
+}
+
+.fb-how-to-use:focus-visible {
+  outline: 2px solid var(--gold-light, var(--gold, #c9a84c));
+  outline-offset: 3px;
+}
+
+@media (max-width: 560px) {
+  .fb-how-to-use {
+    top: 12px;
+    right: 12px;
+    min-height: 38px;
+    padding: 9px 13px;
+    font-size: 12px;
+  }
+}

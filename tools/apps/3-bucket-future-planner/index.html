@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3 Bucket Future Planner — Fortune Box</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;700&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --gold: #C9A84C;
+  --gold-light: #F5D98A;
+  --gold-dim: #8B6E2E;
+  --black: #0A0A0A;
+  --surface: #111111;
+  --surface2: #1A1A1A;
+  --surface3: #222222;
+  --border: rgba(201,168,76,0.18);
+  --border-strong: rgba(201,168,76,0.4);
+  --text: #F0EDE6;
+  --text-dim: #9A9080;
+  --text-muted: #5A5248;
+  --ppf: #5B9BD5;
+  --gold-col: #C9A84C;
+  --mf: #4CAF82;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--black);
+  color:var(--text);
+  font-family:'DM Sans',sans-serif;
+  font-weight:300;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* Gold grain overlay */
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:0;opacity:.6;
+}
+
+.container{max-width:860px;margin:0 auto;padding:40px 24px 80px;position:relative;z-index:1}
+
+/* Header */
+.header{text-align:center;margin-bottom:48px;padding-bottom:32px;border-bottom:0.5px solid var(--border)}
+.brand{display:inline-flex;align-items:center;gap:10px;margin-bottom:20px}
+.brand-logo{width:36px;height:36px;background:var(--gold);border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-weight:700;font-size:16px;color:var(--black)}
+.brand-name{font-family:'DM Mono',monospace;font-size:12px;letter-spacing:.2em;color:var(--gold);text-transform:uppercase}
+h1{font-family:'Playfair Display',serif;font-size:clamp(26px,5vw,40px);font-weight:400;line-height:1.15;color:var(--text);margin-bottom:10px}
+h1 em{color:var(--gold);font-style:italic}
+.tagline{font-size:13px;color:var(--text-dim);letter-spacing:.05em}
+
+/* Section labels */
+.section-label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.15em;color:var(--gold-dim);text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.section-label::after{content:'';flex:1;height:.5px;background:var(--border)}
+
+/* Controls */
+.controls-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:28px}
+.ctrl-box{background:var(--surface);border:0.5px solid var(--border);border-radius:10px;padding:16px 18px}
+.ctrl-box label{font-size:11px;color:var(--text-dim);letter-spacing:.04em;display:block;margin-bottom:10px}
+.ctrl-val{font-family:'Playfair Display',serif;font-size:22px;font-weight:400;color:var(--text);margin-top:6px}
+.ctrl-val span{color:var(--gold)}
+input[type=range]{width:100%;appearance:none;-webkit-appearance:none;height:3px;border-radius:2px;background:var(--surface3);outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--gold);cursor:pointer;border:2px solid var(--black);box-shadow:0 0 0 1px var(--gold-dim)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--gold);cursor:pointer;border:none}
+
+/* Buckets */
+.buckets-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:28px}
+.bucket{border:0.5px solid var(--border);border-radius:12px;padding:16px;background:var(--surface);position:relative;overflow:hidden;transition:border-color .2s}
+.bucket:hover{border-color:var(--border-strong)}
+.bucket-accent{position:absolute;top:0;left:0;right:0;height:2px}
+.bucket.ppf .bucket-accent{background:var(--ppf)}
+.bucket.gold .bucket-accent{background:var(--gold-col)}
+.bucket.mf .bucket-accent{background:var(--mf)}
+.bucket-icon{font-size:20px;margin-bottom:8px}
+.bucket-name{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.12em;color:var(--text-dim);text-transform:uppercase;margin-bottom:10px}
+.bucket-pct{font-family:'Playfair Display',serif;font-size:28px;font-weight:400}
+.bucket.ppf .bucket-pct{color:var(--ppf)}
+.bucket.gold .bucket-pct{color:var(--gold-col)}
+.bucket.mf .bucket-pct{color:var(--mf)}
+.bucket-rate{font-size:10px;color:var(--text-muted);margin-top:2px;margin-bottom:10px}
+.bucket-amt{font-family:'DM Mono',monospace;font-size:12px;color:var(--text-dim)}
+
+/* Step-up bar */
+.stepup-bar{background:var(--surface);border:0.5px solid var(--border-strong);border-radius:10px;padding:16px 20px;margin-bottom:28px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.stepup-label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.12em;color:var(--gold);text-transform:uppercase;white-space:nowrap}
+.stepup-controls{display:flex;gap:20px;flex:1;flex-wrap:wrap}
+.stepup-ctrl{flex:1;min-width:160px}
+.stepup-ctrl label{font-size:11px;color:var(--text-dim);display:block;margin-bottom:6px}
+.stepup-ctrl .ctrl-val{font-size:16px;margin-top:4px}
+.stepup-tag{font-family:'DM Mono',monospace;font-size:11px;background:rgba(201,168,76,0.1);border:0.5px solid var(--border-strong);color:var(--gold);padding:5px 12px;border-radius:20px;white-space:nowrap}
+
+/* Total */
+.total-hero{background:var(--surface);border:1px solid var(--gold-dim);border-radius:14px;padding:28px;text-align:center;margin-bottom:28px;position:relative;overflow:hidden}
+.total-hero::before{content:'';position:absolute;inset:-1px;background:linear-gradient(135deg,rgba(201,168,76,.08) 0%,transparent 60%);pointer-events:none}
+.total-label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.15em;color:var(--gold-dim);text-transform:uppercase;margin-bottom:10px}
+.total-amount{font-family:'Playfair Display',serif;font-size:clamp(36px,8vw,56px);font-weight:400;color:var(--gold);line-height:1}
+.total-sub{font-size:12px;color:var(--text-dim);margin-top:10px}
+.total-mult{font-family:'DM Mono',monospace;font-size:12px;color:var(--gold);margin-top:6px}
+
+/* Comparison */
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:28px}
+.compare-card{border-radius:10px;padding:16px 18px;border:.5px solid}
+.compare-card.flat{background:var(--surface2);border-color:var(--border)}
+.compare-card.su{background:rgba(76,175,130,0.05);border-color:rgba(76,175,130,0.3)}
+.compare-card .c-tag{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px}
+.compare-card.flat .c-tag{color:var(--text-muted)}
+.compare-card.su .c-tag{color:var(--mf)}
+.compare-card .c-amount{font-family:'Playfair Display',serif;font-size:24px;font-weight:400}
+.compare-card.flat .c-amount{color:var(--text-dim)}
+.compare-card.su .c-amount{color:var(--mf)}
+.compare-card .c-sub{font-size:11px;margin-top:4px}
+.compare-card.flat .c-sub{color:var(--text-muted)}
+.compare-card.su .c-sub{color:rgba(76,175,130,0.7)}
+
+/* Breakdown table */
+.breakdown{border:.5px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:28px}
+.brow{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;padding:12px 16px;border-bottom:.5px solid var(--border);font-size:12px;align-items:center}
+.brow:last-child{border-bottom:none}
+.brow.head{background:var(--surface2);font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.08em;color:var(--text-muted);text-transform:uppercase}
+.brow:not(.head):hover{background:var(--surface2)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:8px;vertical-align:middle;flex-shrink:0}
+
+/* Chart */
+.chart-section{background:var(--surface);border:.5px solid var(--border);border-radius:12px;padding:20px;margin-bottom:28px}
+.legend{display:flex;gap:16px;margin-bottom:16px;flex-wrap:wrap}
+.leg{display:flex;align-items:center;gap:6px;font-family:'DM Mono',monospace;font-size:10px;color:var(--text-dim)}
+.leg-sq{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+.chart-wrap{position:relative;height:240px}
+
+/* Footer */
+.footer{text-align:center;padding-top:32px;border-top:.5px solid var(--border)}
+.footer p{font-size:10px;color:var(--text-muted);line-height:1.7;max-width:560px;margin:0 auto 12px}
+.footer .brand-footer{font-family:'DM Mono',monospace;font-size:11px;color:var(--gold-dim);letter-spacing:.1em}
+
+/* Responsive */
+@media(max-width:600px){
+  .controls-grid,.buckets-grid,.compare-grid{grid-template-columns:1fr 1fr}
+  .buckets-grid{grid-template-columns:1fr}
+  .brow{grid-template-columns:1.4fr 1fr 1fr;font-size:11px}
+  .brow span:nth-child(4){display:none}
+  .brow.head span:nth-child(4){display:none}
+}
+@media(max-width:420px){
+  .controls-grid,.compare-grid{grid-template-columns:1fr}
+  h1{font-size:24px}
+}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/assets/img/favicon-192.png">
+<link rel="canonical" href="https://fortunebox.in/tools/apps/3-bucket-future-planner/" target="_blank" rel="noopener">
+<link rel="stylesheet" href="/assets/css/tool-navigation.css">
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="brand">
+      <div class="brand-logo">FB</div>
+      <div class="brand-name">Fortune Box</div>
+    </div>
+    <h1>3 Bucket <em>Future Planner</em></h1>
+    <p class="tagline">Mee pillala age 21 ki secured corpus — PPF · Gold · Mutual Funds · Step-Up SIP</p>
+  </div>
+
+  <!-- Inputs -->
+  <div class="section-label">Investment settings</div>
+  <div class="controls-grid" style="margin-bottom:28px">
+    <div class="ctrl-box">
+      <label>Child's current age</label>
+      <input type="range" min="0" max="18" value="1" id="childAge" step="1">
+      <div class="ctrl-val"><span id="childAgeVal">1</span> yrs · <span id="yearsLeft">20</span> yr horizon</div>
+    </div>
+    <div class="ctrl-box">
+      <label>Starting monthly investment</label>
+      <input type="range" min="5000" max="100000" value="40000" id="monthlyAmt" step="1000">
+      <div class="ctrl-val">₹<span id="monthlyAmtVal">40,000</span>/mo</div>
+    </div>
+  </div>
+
+  <!-- Step-up -->
+  <div class="section-label">Step-up SIP</div>
+  <div class="stepup-bar">
+    <div class="stepup-label">↑ Annual step-up</div>
+    <div class="stepup-controls">
+      <div class="stepup-ctrl">
+        <label>Step-up % per year</label>
+        <input type="range" min="0" max="25" value="10" id="stepupPct" step="1">
+        <div class="ctrl-val" style="font-size:16px"><span id="stepupPctVal">10</span>% every year</div>
+      </div>
+      <div class="stepup-ctrl">
+        <label>Cap at max monthly</label>
+        <input type="range" min="25000" max="500000" value="200000" id="stepupCap" step="5000">
+        <div class="ctrl-val" style="font-size:16px">₹<span id="stepupCapVal">2,00,000</span></div>
+      </div>
+    </div>
+    <div class="stepup-tag">Yr 1: ₹<span id="yr1b">40,000</span> → Yr 5: ₹<span id="yr5b">—</span> → Last: ₹<span id="yrLb">—</span></div>
+  </div>
+
+  <!-- Buckets -->
+  <div class="section-label">Allocation sliders</div>
+  <div class="buckets-grid">
+    <div class="bucket ppf">
+      <div class="bucket-accent"></div>
+      <div class="bucket-icon">🏛️</div>
+      <div class="bucket-name">PPF</div>
+      <input type="range" min="10" max="60" value="25" id="ppfPct" step="5">
+      <div class="bucket-pct"><span id="ppfPctVal">25</span>%</div>
+      <div class="bucket-rate">7.1% p.a. · Tax-free · EEE</div>
+      <div class="bucket-amt">₹<span id="ppfAmt">10,000</span>/mo start</div>
+    </div>
+    <div class="bucket gold">
+      <div class="bucket-accent"></div>
+      <div class="bucket-icon">🪙</div>
+      <div class="bucket-name">Gold ETF / SGB</div>
+      <input type="range" min="10" max="60" value="25" id="goldPct" step="5">
+      <div class="bucket-pct"><span id="goldPctVal">25</span>%</div>
+      <div class="bucket-rate">~9% CAGR · Inflation hedge</div>
+      <div class="bucket-amt">₹<span id="goldAmt">10,000</span>/mo start</div>
+    </div>
+    <div class="bucket mf">
+      <div class="bucket-accent"></div>
+      <div class="bucket-icon">📈</div>
+      <div class="bucket-name">Mutual Funds</div>
+      <input type="range" min="10" max="80" value="50" id="mfPct" step="5">
+      <div class="bucket-pct"><span id="mfPctVal">50</span>%</div>
+      <div class="bucket-rate">~12% CAGR · Equity long-term</div>
+      <div class="bucket-amt">₹<span id="mfAmt">20,000</span>/mo start</div>
+    </div>
+  </div>
+
+  <!-- Total -->
+  <div class="total-hero">
+    <div class="total-label">Total corpus when child turns 21</div>
+    <div class="total-amount" id="totalCorpus">—</div>
+    <div class="total-sub">Total invested: <span id="totalInvested">—</span></div>
+    <div class="total-mult" id="multiplier">—</div>
+  </div>
+
+  <!-- Comparison -->
+  <div class="section-label">Step-up vs flat SIP</div>
+  <div class="compare-grid">
+    <div class="compare-card flat">
+      <div class="c-tag">Flat SIP (no step-up)</div>
+      <div class="c-amount" id="flatCorpus">—</div>
+      <div class="c-sub">Invested: <span id="flatInvested">—</span></div>
+    </div>
+    <div class="compare-card su">
+      <div class="c-tag">↑ With step-up</div>
+      <div class="c-amount" id="suCorpus">—</div>
+      <div class="c-sub">Extra: <span id="extraCorpus">—</span></div>
+    </div>
+  </div>
+
+  <!-- Breakdown -->
+  <div class="section-label">Bucket-wise breakdown</div>
+  <div class="breakdown">
+    <div class="brow head">
+      <span>Bucket</span><span>Return</span><span>Invested</span><span>Corpus at 21</span>
+    </div>
+    <div class="brow">
+      <span><span class="dot" style="background:#5B9BD5"></span>PPF</span>
+      <span style="color:var(--text-dim)">7.1% tax-free</span>
+      <span id="bPpfInv">—</span><span id="bPpfCorp" style="color:#5B9BD5">—</span>
+    </div>
+    <div class="brow">
+      <span><span class="dot" style="background:#C9A84C"></span>Gold ETF/SGB</span>
+      <span style="color:var(--text-dim)">~9% CAGR</span>
+      <span id="bGoldInv">—</span><span id="bGoldCorp" style="color:#C9A84C">—</span>
+    </div>
+    <div class="brow">
+      <span><span class="dot" style="background:#4CAF82"></span>Mutual Funds</span>
+      <span style="color:var(--text-dim)">~12% CAGR</span>
+      <span id="bMfInv">—</span><span id="bMfCorp" style="color:#4CAF82">—</span>
+    </div>
+  </div>
+
+  <!-- Chart -->
+  <div class="section-label">Growth over time</div>
+  <div class="chart-section">
+    <div class="legend">
+      <span class="leg"><span class="leg-sq" style="background:#5B9BD5"></span>PPF</span>
+      <span class="leg"><span class="leg-sq" style="background:#C9A84C"></span>Gold</span>
+      <span class="leg"><span class="leg-sq" style="background:#4CAF82"></span>Mutual Funds</span>
+      <span class="leg"><span class="leg-sq" style="background:#555;border:1px dashed #888"></span>Flat SIP (no step-up)</span>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="growthChart" role="img" aria-label="Stacked bar chart of PPF, Gold and Mutual Fund corpus growth year by year, with flat SIP comparison line">
+        Year-wise corpus growth for PPF, Gold, and Mutual Funds with step-up SIP vs flat SIP.
+      </canvas>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    <p>Returns are illustrative estimates, not guaranteed. PPF rate 7.1% (FY 2024-25). Mutual Fund returns based on long-term Nifty 50 historical CAGR (~12-13%). Gold based on 10-year rolling average CAGR (~9%). Step-up is capped at your chosen maximum monthly amount. This tool is for educational purposes only. Consult a SEBI-registered investment advisor before investing.</p>
+    <div class="brand-footer">fortune box · where money meets intelligence · @fortunebox.in</div>
+  </div>
+
+</div>
+
+<script>
+function fmtCr(v){
+  if(v>=10000000)return '₹'+((v/10000000).toFixed(2))+' Cr';
+  if(v>=100000)return '₹'+((v/100000).toFixed(1))+' L';
+  return '₹'+Math.round(v).toLocaleString('en-IN');
+}
+function fmtShort(v){
+  if(v>=10000000)return (v/10000000).toFixed(1)+'Cr';
+  if(v>=100000)return (v/100000).toFixed(1)+'L';
+  return Math.round(v).toLocaleString('en-IN');
+}
+
+function buildSchedule(startMo, stepupPct, capMo, years){
+  const s=[];let mo=startMo;
+  for(let y=0;y<years;y++){
+    if(y>0)mo=Math.min(mo*(1+stepupPct/100),capMo);
+    s.push(Math.round(mo));
+  }
+  return s;
+}
+
+function fvStepup(sched,rate){
+  const r=rate/12,years=sched.length;
+  let c=0;
+  for(let y=0;y<years;y++){
+    const ml=(years-y)*12;
+    c+=r===0?sched[y]*ml:sched[y]*((Math.pow(1+r,ml)-1)/r)*(1+r);
+  }
+  return c;
+}
+
+function fvStepupAt(sched,rate,upto){
+  const r=rate/12;let c=0;
+  for(let y=0;y<upto;y++){
+    const ml=(upto-y)*12;
+    c+=r===0?sched[y]*ml:sched[y]*((Math.pow(1+r,ml)-1)/r)*(1+r);
+  }
+  return c;
+}
+
+function fvFlat(mo,rate,years){
+  const r=rate/12,m=years*12;
+  return r===0?mo*m:mo*((Math.pow(1+r,m)-1)/r)*(1+r);
+}
+
+let chartInst=null;
+
+function calc(){
+  const age=parseInt(document.getElementById('childAge').value);
+  const monthly=parseInt(document.getElementById('monthlyAmt').value);
+  const su=parseInt(document.getElementById('stepupPct').value);
+  const cap=parseInt(document.getElementById('stepupCap').value);
+  const ppfP=parseInt(document.getElementById('ppfPct').value);
+  const goldP=parseInt(document.getElementById('goldPct').value);
+  const years=Math.max(21-age,1);
+
+  document.getElementById('yearsLeft').textContent=years;
+
+  const mfP=Math.max(10,100-ppfP-goldP);
+  document.getElementById('mfPct').value=mfP;
+  document.getElementById('mfPctVal').textContent=mfP;
+
+  const ppfMo=Math.round(monthly*ppfP/100);
+  const goldMo=Math.round(monthly*goldP/100);
+  const mfMo=monthly-ppfMo-goldMo;
+
+  document.getElementById('ppfAmt').textContent=ppfMo.toLocaleString('en-IN');
+  document.getElementById('goldAmt').textContent=goldMo.toLocaleString('en-IN');
+  document.getElementById('mfAmt').textContent=mfMo.toLocaleString('en-IN');
+
+  const ppfCap=Math.round(cap*ppfP/100);
+  const goldCap=Math.round(cap*goldP/100);
+  const mfCap=Math.round(cap*mfP/100);
+
+  const ppfS=buildSchedule(ppfMo,su,ppfCap,years);
+  const goldS=buildSchedule(goldMo,su,goldCap,years);
+  const mfS=buildSchedule(mfMo,su,mfCap,years);
+  const totalS=ppfS.map((v,i)=>v+goldS[i]+mfS[i]);
+
+  document.getElementById('yr1b').textContent=totalS[0].toLocaleString('en-IN');
+  document.getElementById('yr5b').textContent=(totalS[Math.min(4,years-1)]).toLocaleString('en-IN');
+  document.getElementById('yrLb').textContent=totalS[years-1].toLocaleString('en-IN');
+
+  const ppfC=fvStepup(ppfS,0.071);
+  const goldC=fvStepup(goldS,0.09);
+  const mfC=fvStepup(mfS,0.12);
+  const total=ppfC+goldC+mfC;
+
+  const ppfInv=ppfS.reduce((a,v)=>a+v*12,0);
+  const goldInv=goldS.reduce((a,v)=>a+v*12,0);
+  const mfInv=mfS.reduce((a,v)=>a+v*12,0);
+  const totalInv=ppfInv+goldInv+mfInv;
+
+  const flatPPF=fvFlat(ppfMo,0.071,years);
+  const flatGold=fvFlat(goldMo,0.09,years);
+  const flatMF=fvFlat(mfMo,0.12,years);
+  const flatTotal=flatPPF+flatGold+flatMF;
+  const flatInv=monthly*12*years;
+
+  document.getElementById('totalCorpus').textContent=fmtCr(total);
+  document.getElementById('totalInvested').textContent=fmtCr(totalInv);
+  document.getElementById('multiplier').textContent='₹1 invested → ₹'+(total/totalInv).toFixed(1)+' returned · '+years+' yr horizon';
+
+  document.getElementById('flatCorpus').textContent=fmtCr(flatTotal);
+  document.getElementById('flatInvested').textContent=fmtCr(flatInv);
+  document.getElementById('suCorpus').textContent=fmtCr(total);
+  document.getElementById('extraCorpus').textContent='+'+fmtCr(total-flatTotal);
+
+  document.getElementById('bPpfInv').textContent=fmtCr(ppfInv);
+  document.getElementById('bPpfCorp').textContent=fmtCr(ppfC);
+  document.getElementById('bGoldInv').textContent=fmtCr(goldInv);
+  document.getElementById('bGoldCorp').textContent=fmtCr(goldC);
+  document.getElementById('bMfInv').textContent=fmtCr(mfInv);
+  document.getElementById('bMfCorp').textContent=fmtCr(mfC);
+
+  const labels=[],ppfD=[],goldD=[],mfD=[],flatD=[];
+  for(let y=1;y<=years;y++){
+    labels.push('Yr '+y);
+    ppfD.push(Math.round(fvStepupAt(ppfS,0.071,y)));
+    goldD.push(Math.round(fvStepupAt(goldS,0.09,y)));
+    mfD.push(Math.round(fvStepupAt(mfS,0.12,y)));
+    flatD.push(Math.round(fvFlat(ppfMo,0.071,y)+fvFlat(goldMo,0.09,y)+fvFlat(mfMo,0.12,y)));
+  }
+
+  if(chartInst)chartInst.destroy();
+  chartInst=new Chart(document.getElementById('growthChart'),{
+    type:'bar',
+    data:{
+      labels,
+      datasets:[
+        {label:'PPF',data:ppfD,backgroundColor:'#5B9BD5',stack:'s'},
+        {label:'Gold',data:goldD,backgroundColor:'#C9A84C',stack:'s'},
+        {label:'Mutual Funds',data:mfD,backgroundColor:'#4CAF82',stack:'s'},
+        {label:'Flat SIP',data:flatD,type:'line',borderColor:'#666',borderWidth:1.5,borderDash:[5,4],pointRadius:0,fill:false,order:0}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'#1A1A1A',borderColor:'#C9A84C',borderWidth:.5,
+          titleColor:'#C9A84C',bodyColor:'#F0EDE6',
+          callbacks:{label:c=>'  '+c.dataset.label+': ₹'+Math.round(c.parsed.y).toLocaleString('en-IN')}
+        }
+      },
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'#5A5248',font:{size:10,family:'DM Mono, monospace'},maxTicksLimit:12,autoSkip:true,maxRotation:0}},
+        y:{stacked:true,grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#5A5248',font:{size:10,family:'DM Mono, monospace'},callback:v=>fmtShort(v)}}
+      }
+    }
+  });
+}
+
+function sync(){
+  document.getElementById('ppfPctVal').textContent=document.getElementById('ppfPct').value;
+  document.getElementById('goldPctVal').textContent=document.getElementById('goldPct').value;
+}
+
+['childAge','monthlyAmt','stepupPct','stepupCap','ppfPct','goldPct','mfPct'].forEach(id=>{
+  document.getElementById(id).addEventListener('input',function(){
+    if(id==='childAge')document.getElementById('childAgeVal').textContent=this.value;
+    if(id==='monthlyAmt')document.getElementById('monthlyAmtVal').textContent=parseInt(this.value).toLocaleString('en-IN');
+    if(id==='stepupPct')document.getElementById('stepupPctVal').textContent=this.value;
+    if(id==='stepupCap')document.getElementById('stepupCapVal').textContent=parseInt(this.value).toLocaleString('en-IN');
+    sync();calc();
+  });
+});
+
+calc();
+</script>
+
+<script src="/assets/js/consultation-popup.js" defer></script>
+<script src="/assets/js/tool-navigation.js" defer></script>
+</body>
+</html>
