@@ -1,5 +1,4 @@
 Dockerfile
-Caddyfile
 railway.json
 .dockerignore
 README.md
